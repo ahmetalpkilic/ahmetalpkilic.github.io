@@ -1,15 +1,22 @@
-const lang=document.querySelector('#lang')
-const labels=[...document.querySelectorAll('[data-en]')]
-labels.forEach(el=>el.dataset.tr=el.textContent)
-function translate(code){
-  document.documentElement.lang=code
-  labels.forEach(el=>el.textContent=el.dataset[code])
-  lang.textContent=code==='tr'?'EN':'TR'
-  lang.ariaLabel=code==='tr'?'Switch to English':'Türkçeye geç'
+const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
+let preference
+try { preference = localStorage.getItem('theme') } catch {}
+function applyTheme() {
+  const dark = preference ? preference === 'dark' : systemTheme.matches
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  const button = document.querySelector('#theme')
+  if (button) {
+    button.querySelector('span').textContent = dark ? 'Light' : 'Dark'
+    button.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode')
+  }
 }
-translate(localStorage.getItem('language')||'tr')
-lang.onclick=()=>{
-  translate(lang.textContent.toLowerCase())
-  localStorage.setItem('language',document.documentElement.lang)
-}
-
+applyTheme()
+systemTheme.addEventListener('change', applyTheme)
+document.addEventListener('DOMContentLoaded', () => {
+  applyTheme()
+  document.querySelector('#theme').addEventListener('click', () => {
+    preference = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
+    try { localStorage.setItem('theme', preference) } catch {}
+    applyTheme()
+  })
+})

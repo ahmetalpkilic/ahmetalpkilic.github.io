@@ -42,3 +42,13 @@ h1{font-size:clamp(27px,8vw,36px)}
 h2{font-size:25px}
 .bio{font-size:16px;margin-bottom:26px}
 }
+html{background:#fff;color-scheme:light}
+button{display:flex;align-items:center;gap:6px;top:10px;font-size:14px}
+.sun,[data-theme=dark] .moon{display:none}
+[data-theme=dark] .sun{display:inline}
+html[data-theme=dark]{background:#13171b;color-scheme:dark}
+[data-theme=dark] :is(body,h1,h2){color:#f2f4f6}
+[data-theme=dark] :is(p,button,small,article div div,footer){color:#b2bec8}
+[data-theme=dark] .bio{color:#d2d9df}
+[data-theme=dark] a{color:#96d3ec}
+[data-theme=dark] :is(section,footer,.links a){border-color:#3b454e}
