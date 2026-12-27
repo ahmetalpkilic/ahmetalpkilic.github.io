@@ -1,0 +1,129 @@
+---
+layout: post
+date: 2026-12-27 00:23:07 -0800
+permalink: /journal/binarization-wavelength-demultiplexer/
+title: "Binarization and Fabrication Constraints for a 1 × 2 Wavelength Demultiplexer"
+topic: "Optics & Photonics"
+excerpt: "A two-cell notch near the output changes the optical response. Follow the design from a continuous permittivity map to a binary mask and test its sensitivity to fabrication errors."
+---
+
+<div class="paper pc inverse of binary">
+<div class="byline">Ahmet Mesut Alpkilic <span>Nanophotonics · 9 min read</span></div>
+<p class="lead">A 37 × 74 nm notch occupies just two of the 5,776 cells in our binary demultiplexer. Filling it with silicon increases the simulated loss function by a factor of 17. How can we account for such small features while we still have the freedom to redesign the device?</p>
+<p>We continue from the last material map in <a href="/journal/hybrid-wavelength-demultiplexer/">Objective-First Design and Adjoint Refinement</a>. First we turn the continuous map into silicon and air. Then we examine the geometry at the lower output and try a second design with explicit limits on hole diameter and separation.</p>
+<p>Our 2020 paper provides the T-junction, port assignments and binarization-cost formulation. The projection runs, notch experiment and four-hole layout below are new calculations using the simplified 2D model from this series. <a class="cite" href="#ref-1">[1]</a></p>
+
+<h2>1. Choose the variable to threshold</h2>
+<p>Light enters P₀ from the left. We want 1.31 µm to reach the lower port P₁ and 1.55 µm to reach the upper port P₂. The 76 × 76 design square uses 37 nm cells. The previous solver interpolated inverse relative permittivity p. Define a dimensionless material variable u that equals zero in silicon and one in air.</p>
+<div class="eq"><span>p = 1/εᵣ, &nbsp; pₛ = 1/12.25<br>u = (p − pₛ)/(1 − pₛ)</span><small>(1)</small></div>
+<p>The largest u in the previous design is only 0.00921. Applying the rule “etch where u ≥ 0.5” would leave solid silicon. Thresholds also depend on the variable being interpolated. For example, the permittivity threshold εᵣ = 6 used in our binarization-cost example corresponds to</p>
+<div class="eq"><span>uₜ = (1/6 − pₛ)/(1 − pₛ)<br>≈ 0.09259</span><small>(2)</small></div>
+<p>Even that lower threshold removes every air feature from this starting map. The original study applied a penalty during the design process. Applying its final threshold to a different continuous optimum skips that essential step. <a class="cite" href="#ref-1">[1, §3]</a></p>
+
+<h2>2. Introduce the binary preference during optimization</h2>
+<p>In the objective-first material step, stack the two field residuals into Bp − d. Threshold the current layout to obtain a binary reference bᵐ with entries pₛ or 1. With the fields and reference fixed, the next material update solves a bounded least-squares problem. <a class="cite" href="#ref-1">[1, Eq. 4]</a> <a class="cite" href="#ref-2">[2]</a></p>
+<div class="eq"><span>min<sub>pₛ ≤ p ≤ 1</sub> ‖Bp − d‖₂²<br>+ γₘ² ‖p − bᵐ‖₂²</span><small>(3)</small></div>
+<p>The added gradient is 2γₘ²(p − bᵐ). A larger γₘ pulls each cell more strongly toward its assigned material. Updating the reference allows cells to switch sides. A strong penalty too early can lock in a poor assignment. The penalty also treats neighboring cells independently, so it permits isolated pixels.</p>
+<p>For the adjoint calculation below we take a different route. We smooth the design variables in space and sharpen the material transition gradually. This lets us differentiate the entire mapping from design variables to port readings. <a class="cite" href="#ref-3">[3]</a></p>
+
+<h2>3. Filter the layout before projection</h2>
+<p>To initialize this experiment, set x = u / max(u). This expands the spatial variation of the previous solution to [0, 1]. It changes the optical response immediately. Only the spatial pattern carries over, so we must optimize again.</p>
+<p>For cells j and k separated by distance dⱼₖ, choose a cone filter with radius R = 3 cells, or 111 nm. Normalize each row over the available design cells.</p>
+<div class="eq"><span>wⱼₖ = max(0, R − dⱼₖ)<br>Hⱼₖ = wⱼₖ / ∑ₗ wⱼₗ, &nbsp; f = Hx</span><small>(4)</small></div>
+<p>A single large xⱼ is diluted by its neighbors. A broad region of constant x remains unchanged. Near the boundary the row sums before normalization vary, so H can be asymmetric. This distinction matters when computing the gradient. A 111 nm filter radius alone gives no guarantee of a 111 nm minimum feature. <a class="cite" href="#ref-3">[3]</a> <a class="cite" href="#ref-4">[4]</a></p>
+
+<h2>4. Sharpen the transition gradually</h2>
+<p>Use a smooth threshold centered at f = 0.5. Let v denote the projected air variable and β control the sharpness. For small β the mapping approaches v = f. As β increases, points away from the midpoint approach silicon or air. <a class="cite" href="#ref-3">[3]</a> <a class="cite" href="#ref-4">[4]</a></p>
+<div class="eq"><span>v = ½ + <span class="frac"><span>tanh[β(f − ½)]</span><span>2 tanh(β/2)</span></span><br>p = pₛ + (1 − pₛ)v</span><small>(5)</small></div>
+<p>There is a useful consequence of symmetry. At fixed f, the set of cells with v ≥ 0.5 is identical for every positive β. Increasing β alone cannot move this binary boundary. The boundary moves when the optimizer changes x between projections.</p>
+<p>For each wavelength i, Dᵢ and Xᵢ are squared Gaussian overlaps at the intended and unintended ports. The previous article's loss rewards a desired reading near one and low leakage. These readings are dimensionless proxies without modal power normalization. L is an optimization objective, not insertion loss in dB.</p>
+<div class="eq"><span>L = ∑ᵢ [(Dᵢ − 1)² + Xᵢ]</span><small>(6)</small></div>
+
+<h2>5. Differentiate back to the design variables</h2>
+<p>Compute g = ∇<sub>p</sub>L using the two forward and two adjoint fields from the <a href="/journal/adjoint-wavelength-demultiplexer/">adjoint derivation</a>. Each projected cell has a local slope sⱼ.</p>
+<div class="eq"><span>sⱼ = <span class="frac"><span>β sech²[β(fⱼ − ½)]</span><span>2 tanh(β/2)</span></span></span><small>(7)</small></div>
+<p>Because df = H dx, the material change is dp = (1 − pₛ) diag(s) H dx. Substitute this into dL = gᵀdp and collect the coefficient of dx.</p>
+<div class="eq"><span>∇<sub>x</sub>L = (1 − pₛ) Hᵀ(s ⊙ g)<br>x⁺ = clip(x − α∇<sub>x</sub>L, 0, 1)</span><small>(8)</small></div>
+<p>The symbol ⊙ denotes elementwise multiplication. Hᵀ distributes each filtered derivative back to the original cells. In the first stage, a centered finite difference along x ⊙ (1 − x) gives −776.312382. Equation (8) gives −776.312385. This check covers one direction through the complete filter and projection.</p>
+<p>Start with β = 1 and double it through 64. At each stage take up to eight accepted steps, starting with a maximum proposed cell change of 0.04 and halving α until L decreases. Reuse x at the next stage. Large β concentrates the derivative near the interface, leaving little freedom to change cells far from it.</p>
+
+<h2>6. Simulate the actual binary mask</h2>
+<p>Measure intermediate material with G, the average of 4v(1 − v). A fully binary pattern has G = 0. A uniform field of v = 0.5 has G = 1. At every stage we also threshold the map and run a fresh simulation at both wavelengths.</p>
+<div class="eq"><span>G = (4/N) ∑ⱼ vⱼ(1 − vⱼ)<br>mⱼ = 1 if vⱼ ≥ ½, else 0</span><small>(9)</small></div>
+<figure id="projection">
+<figcaption><strong>Figure 1.</strong> Inspect the projected and thresholded maps at each stage. Dark cells are silicon. Light cells are air. Both views show the full design square with P₂ above and P₁ below.</figcaption>
+<div class="pair"><div>Projected v<canvas id="soft" width="76" height="76"></canvas></div><div>Binary m<canvas id="hard" width="76" height="76"></canvas></div></div>
+<label for="beta">Projection sharpness <strong id="sharp"></strong></label>
+<input type="range" id="beta" min="0" max="6" value="6" aria-label="Projection stage">
+<output id="scores"></output>
+</figure>
+<p>At β = 4, the smooth loss is 0.00096, yet the binary loss is 31.27. By β = 64 the smooth loss is 0.00932 and the binary loss is 0.02805. The smooth objective got worse while the actual mask improved substantially. Selecting the lowest smooth loss would have chosen a poor mask.</p>
+
+<h2>7. Inspect the port boundary</h2>
+<p>The last binary map contains 39 air cells. Grouping cells that share an edge gives three sets of 31, 6 and 2 cells. The smallest set sits at row 75, columns 41 and 42, counting from zero. It cuts into the lower port entrance. Its bounding box is one cell deep and two cells wide.</p>
+<figure id="notch">
+<figcaption><strong>Figure 2.</strong> Detail of the P₁ entrance. The outline marks the two edited cells. The fixed output guide continues below the dashed line.</figcaption>
+<svg id="detail" viewBox="0 0 300 108" role="img" aria-label="Lower waveguide entrance with the two-cell notch highlighted"></svg>
+<div class="controls"><button data-fill="0">Original notch</button><button data-fill="1">Fill with silicon</button></div>
+<output id="filled"></output>
+</figure>
+<p>Filling those cells changes L from 0.02805 to 0.47563. At 1.31 µm the unwanted reading rises from 0.01444 to 0.17367. A small edit near a port can alter the field coupled into that port. Counting gray cells or inspecting the total edited area would miss this effect.</p>
+
+<h2>8. Build size and spacing into the geometry</h2>
+<p>Suppose we want circular etched holes and choose an illustrative 148 nm lower limit for both hole diameter and silicon bridges. These are example rules. Actual limits must come from the process design kit. Restricting the geometry lets us check two dimensions analytically before solving for the fields. <a class="cite" href="#ref-5">[5]</a> <a class="cite" href="#ref-6">[6]</a></p>
+<p>Place possible centers on a 6 × 6 lattice with pitch a = 444 nm. Use nominal radius r = 111 nm. If a uniform etch bias changes the radius by δ, a positive δ removes more silicon. For equal circles the smallest possible gap occurs between adjacent occupied sites.</p>
+<div class="eq"><span>D(δ) = 2(r + δ)<br>gap(δ) ≥ a − 2(r + δ)</span><small>(10)</small></div>
+<p>For |δ| ≤ Δ, the smallest hole occurs at −Δ and the narrowest bridge at +Δ. Rearranging both constraints gives the permitted interval for r.</p>
+<div class="eq"><span>D<sub>min</sub>/2 + Δ ≤ r<br>r ≤ (a − gap<sub>min</sub>)/2 − Δ</span><small>(11)</small></div>
+<p>With Δ = 37 nm both bounds equal 111 nm. This leaves zero extra margin under the assumed rules. The 37 nm bias is a one-cell stress test chosen for this grid. It is not a measured process tolerance. Equations (10) and (11) describe ideal circles. The finite-difference solver samples each circle at cell centers, so the raster boundaries are stair-stepped.</p>
+<p>For a separate constrained search, rank the 36 sites by the mean original u inside each nominal disk. Starting with solid silicon, try adding each hole once. Keep it only if a new two-wavelength solve decreases nominal L. Four holes survive. This uses the original layout to prioritize candidates and avoids cutting the small notch into the output.</p>
+<figure id="holes">
+<figcaption><strong>Figure 3.</strong> Four-hole design under a uniform change in radius. Select a bias to see the simulated mask and port readings. Dimensions below refer to ideal circles.</figcaption>
+<canvas id="mask" width="76" height="76" aria-label="Four holes sampled on the 76 by 76 design grid"></canvas>
+<div class="controls"><button data-bias="0">−37 nm</button><button data-bias="1">Nominal</button><button data-bias="2">+37 nm</button></div>
+<output id="corners"></output>
+</figure>
+
+<h2>9. Check the design across process variations</h2>
+<p>At the nominal radius both channels favor the desired output. With smaller holes, the 1.55 µm channel favors the wrong output. With larger holes, the 1.31 µm channel does. A mask can satisfy both analytical size checks while failing the routing task.</p>
+<table><caption>Table 1. Three sampled radii for the same four centers. The gap column is the lattice lower bound.</caption>
+<thead><tr><th>Radius</th><th>Diameter</th><th>Gap ≥</th><th>L</th></tr></thead>
+<tbody><tr><td>74 nm</td><td>148 nm</td><td>296 nm</td><td>1.9324</td></tr><tr><td>111 nm</td><td>222 nm</td><td>222 nm</td><td>0.3677</td></tr><tr><td>148 nm</td><td>296 nm</td><td>148 nm</td><td>3.5413</td></tr></tbody></table>
+<p>Let S be the set of occupied sites. Instead of accepting changes based on the nominal case alone, we can minimize the largest loss among the three sampled radii. This follows the idea of evaluating multiple perturbed realizations during optimization. <a class="cite" href="#ref-4">[4]</a></p>
+<div class="eq"><span>min<sub>S</sub> max<sub>δ ∈ {−Δ, 0, Δ}</sub> L(S, δ)</span><small>(12)</small></div>
+<p>I tried adding or removing each of the 36 sites individually from the four-hole layout. No single change reduced the worst sampled loss of 3.5413. This is a local result for a restricted search. Moving several holes together or optimizing their centers continuously would give the design more freedom. Three samples also leave intermediate radii untested.</p>
+
+<details class="derivation"><summary>How would we differentiate a worst-case objective?</summary>
+<p>For a continuous redesign, let θ parameterize the hole centers and radii. Define Lₖ(θ) for each of the three radius offsets. A smooth upper bound on the maximum is the log-sum-exp function with τ &gt; 0.</p>
+<div class="eq"><span>J = τ log ∑ₖ exp(Lₖ / τ)<br>max Lₖ ≤ J ≤ max Lₖ + τ log 3</span></div>
+<p>The bound follows by factoring out the largest exponential. The remaining sum lies between one and three. Differentiating gives a weighted sum of the three gradients.</p>
+<div class="eq"><span>∇J = ∑ₖ wₖ ∇Lₖ<br>wₖ = exp(Lₖ / τ) / ∑ₗ exp(Lₗ / τ)</span></div>
+<p>As τ decreases, more weight shifts to the worst case. A differentiable boundary representation or shape derivative is needed here. Hard cell-center sampling produces flat intervals interrupted by jumps. With a differentiable model, a direct implementation would use two forward and two adjoint solves per radius, or twelve field solves per gradient. The discrete search in Figure 3 uses forward solves only.</p>
+</details>
+
+<h2>10. Decide whether the layout is ready</h2>
+<p>The projected mask routes both wavelengths in the nominal 2D model, but depends on a small notch. The four-hole candidate meets the two illustrative circle constraints, but loses the intended routing under the sampled biases. Neither result establishes fabrication readiness.</p>
+<ul>
+<li><strong>Check the final polygons.</strong> Apply the foundry’s rules for width, spacing, notches, minimum area, curvature and port transitions to the actual layout, including fixed regions. <a class="cite" href="#ref-5">[5]</a> <a class="cite" href="#ref-6">[6]</a></li>
+<li><strong>Re-simulate the geometry that will be written.</strong> Refine the mesh, include the slab thickness, cladding and sidewall profile, and sweep both wavelength bands. Check sensitivity to the process variations specified by the foundry.</li>
+<li><strong>Report physical metrics.</strong> For power-normalized modal transmissions T, compute insertion loss and the undesired-to-desired power ratio at each wavelength. Set acceptance limits before comparing candidates.</li>
+</ul>
+<div class="eq"><span>IL = −10 log₁₀ T<sub>desired</sub><br>XT = 10 log₁₀ (T<sub>other</sub> / T<sub>desired</sub>)</span><small>(13)</small></div>
+<p>Both quantities are in dB. The Gaussian readings in this example cannot supply those measurements. The decisive test is whether the geometry that passes the process checks still meets both optical specifications.</p>
+
+<details class="derivation"><summary>Reproduce the two numerical experiments</summary>
+<p>Run <code>python3 binary.py</code> in an empty directory with NumPy and SciPy installed. The script includes the exact continuous map at update 22 from the previous article. It writes <code>projection.json</code>, <code>nominal.json</code> and <code>robust.json</code>. The printed results include a directional derivative check and the filled-notch calculation.</p>
+<p>The scalar H<sub>z</sub> solver uses a 156 × 156 grid, 17-cell guides, a cubic absorbing layer and Gaussian source and probe profiles. The filter is truncated at the design boundary. Only the central square is variable. The hole centers have row and column indices 8, 20, 32, 44, 56 or 68. The four accepted centers in row–column order are (44, 8), (8, 44), (56, 44) and (68, 8).</p>
+<a id="get-code" href="/assets/binary/binary.py" download="binary.py">Download the Python calculation</a>
+</details>
+<h2>References</h2>
+<ol class="refs">
+<li id="ref-1">Y. A. Yilmaz, A. M. Alpkilic, A. Yeltik and H. Kurt (2020). <a href="https://doi.org/10.1016/j.optcom.2019.124522">Inverse design of efficient and compact 1 × N wavelength demultiplexer</a>. <i>Optics Communications</i>, 454, 124522. See §§2–3 and Fig. 2.</li>
+<li id="ref-2">F. Callewaert, S. Butun, Z. Li and K. Aydin (2016). <a href="https://doi.org/10.1038/srep32577">Inverse design of an ultra-compact broadband optical diode based on asymmetric spatial mode conversion</a>. <i>Scientific Reports</i>, 6, 32577. See “Conversion to binary structure.”</li>
+<li id="ref-3">R. E. Christiansen and O. Sigmund (2021). <a href="https://doi.org/10.1364/JOSAB.406048">Inverse design in photonics by topology optimization: tutorial</a>. <i>Journal of the Optical Society of America B</i>, 38, 496–509.</li>
+<li id="ref-4">F. Wang, B. S. Lazarov and O. Sigmund (2011). <a href="https://doi.org/10.1007/s00158-010-0602-y">On projection methods, convergence and robust formulations in topology optimization</a>. <i>Structural and Multidisciplinary Optimization</i>, 43, 767–784.</li>
+<li id="ref-5">A. M. Hammond et al. (2021). <a href="https://doi.org/10.1364/OE.431188">Photonic topology optimization with semiconductor-foundry design-rule constraints</a>. <i>Optics Express</i>.</li>
+<li id="ref-6">A. Y. Piggott et al. (2017). <a href="https://doi.org/10.1038/s41598-017-01939-2">Fabrication-constrained nanophotonic inverse design</a>. <i>Scientific Reports</i>, 7, 1786.</li>
+</ol>
+<script src="/assets/binary/explore.js"></script>
+</div>

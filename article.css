@@ -74,3 +74,12 @@
 .hybrid .legend span{color:var(--ink)}
 .hybrid #evolution button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
 @media(max-width:580px){.hybrid .panels{display:block}.hybrid .panels>div:first-child{max-width:210px;margin:0 auto 12px}}
+.binary .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:14px;text-align:center;margin:18px 0}
+.binary canvas{image-rendering:pixelated;display:block;width:100%;margin:6px auto}
+.binary #mask{max-width:310px;margin:20px auto}
+.binary #detail{display:block;width:100%;max-width:460px;margin:16px auto}
+.binary #beta{width:100%;accent-color:var(--accent);display:block;margin:14px 0}
+.binary output{display:block;font:14px/1.7 monospace;white-space:pre-wrap;text-align:center}
+.binary button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+.binary .controls{gap:6px}
+.binary .controls button{font-size:14px;padding:8px}
