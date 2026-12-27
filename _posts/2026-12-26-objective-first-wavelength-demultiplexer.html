@@ -1,0 +1,157 @@
+---
+layout: post
+permalink: /journal/objective-first-wavelength-demultiplexer/
+title: "Objective-First Design of a 1 × 2 Wavelength Demultiplexer"
+topic: "Optics & Photonics"
+excerpt: "A step-by-step derivation of the field and material updates for a silicon–air T-junction operating at 1.31 and 1.55 µm."
+---
+
+<div class="paper pc inverse of">
+<div class="byline">Ahmet Mesut Alpkilic <span>Nanophotonics · 8 min read</span></div>
+
+<p class="lead">A wavelength demultiplexer must support two different electromagnetic fields in one physical structure. The objective-first algorithm computes a field for each wavelength, then asks both fields to agree on a single distribution of silicon and air.</p>
+
+<p>In <a href="/journal/inverse-design-in-nanophotonics/">Inverse Design in Nanophotonics</a>, we introduced the distinction between a field solver and an optimizer. Here we derive one full objective-first iteration using the 1 × 2 T-junction from our <i>Optics Communications</i> paper. Device dimensions and performance come from the paper. The matrix derivation and the interactive calculation below explain the method in simplified notation. <a class="cite" href="#ref-1">[1]</a> <a class="cite" href="#ref-2">[2]</a></p>
+
+<h2>1. Define the two routing constraints</h2>
+<p>The input waveguide P₀ carries the fundamental TE mode. At 1.31 µm the target is the lower output P₁. At 1.55 µm it is the upper output P₂. Both wavelengths enter from the left. <a class="cite" href="#ref-1">[1, Fig. 2]</a></p>
+
+<figure>
+<svg viewBox="0 0 520 260" width="100%" role="img" aria-label="T-junction with input P0 on the left. P2 above receives 1.55 micrometers. P1 below receives 1.31 micrometers. The square design region contains 76 by 76 cells.">
+<defs><pattern id="cells" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M9 0H0V9" stroke="var(--accent)" opacity=".36" fill="none"/></pattern></defs>
+<g fill="var(--wash)" stroke="var(--soft)"><rect x="32" y="112" width="172" height="36"/><rect x="266" y="6" width="36" height="248"/></g>
+<rect x="204" y="50" width="160" height="160" fill="var(--bg)"/>
+<rect x="204" y="50" width="160" height="160" fill="url(#cells)" stroke="var(--accent)"/>
+<g stroke="currentColor" stroke-width="2" fill="none"><path d="M45 130H187l-8-6m8 6-8 6M284 41V13l-6 8m6-8 6 8M284 219V248l-6-8m6 8 6-8"/></g>
+<g fill="currentColor" font-size="17"><text x="32" y="99">P₀ · TE input</text><text x="314" y="31">P₂ · 1.55 µm</text><text x="314" y="242">P₁ · 1.31 µm</text><text text-anchor="middle" x="284" y="126">76 × 76 cells</text><text text-anchor="middle" x="284" y="149">one layout</text></g>
+</svg>
+<figcaption><strong>Figure 1.</strong> Port assignment and design region, redrawn schematically from Figs. 1 and 2 of Ref. [1]. The grid represents design freedom. It does not show the optimized pattern.</figcaption>
+</figure>
+<p>The design region spans 76 × 76 cells on a 37 nm grid, giving a nominal side length of 2.812 µm, reported as 2.80 µm. Each waveguide is 17 cells wide (629 nm). We initialized the design with silicon of relative permittivity 12.25. Perfectly matched layers absorb outgoing waves at the simulation boundaries. <a class="cite" href="#ref-1">[1, §3]</a></p>
+
+<p>Let hᵢ denote the complex samples of the out-of-plane magnetic field H<sub>z</sub> at frequency ωᵢ = 2πc/λᵢ. For an explicit example of the paper’s general field constraint, let Fᵢ extract the two complex output-mode amplitudes in the order (P₁, P₂). With unit-power mode normalization, one ideal choice is</p>
+<div class="eq"><span>F₁h₁ = (1, 0)<sup>T</sup><br>F₂h₂ = (0, 1)<sup>T</sup></span><small>(1)</small></div>
+<p>The 1 selects the desired mode and fixes its phase in this example. The 0 suppresses the other output mode. These amplitude targets are a teaching convention. The paper states the constraint more generally as f(Hᵢ) = fᵢ,ideal. <a class="cite" href="#ref-1">[1, Eq. 2]</a></p>
+
+<h2>2. Write the Maxwell residual</h2>
+<p>For nonmagnetic media, the magnetic-field wave equation used in our study can be expressed in terms of the inverse relative permittivity p = 1/ε<sub>r</sub>. Dividing out the vacuum constants and using kᵢ = ωᵢ/c gives <a class="cite" href="#ref-1">[1, Eqs. 1–3]</a></p>
+<div class="eq"><span>∇ × [p (∇ × Hᵢ − Jᵢ)] − kᵢ² Hᵢ = 0</span><small>(2)</small></div>
+<p>Jᵢ is the impressed electric current density. The placement of p inside the outer curl matters because it varies in space. It also reveals why this formulation is useful. With p fixed, the equation is linear in the field apart from the known source. With Hᵢ fixed, it is linear in p apart from the known field term.</p>
+
+<p>Let D map magnetic field samples to their discrete curl and C apply the outer curl. Write P = diag(p) on the material sampling grid. For readability, the notation absorbs boundary operators and any fixed interpolation into the discrete operators. The residual is</p>
+<div class="eq"><span>rᵢ = C P (D hᵢ − jᵢ) − kᵢ² hᵢ</span><small>(3)</small></div>
+<p>A conventional forward solve sets rᵢ = 0 and predicts the output. Objective-first design imposes the desired output first and permits a nonzero residual during optimization. Its magnitude measures the mismatch with Maxwell’s equations. It is not a transmission loss in decibels. <a class="cite" href="#ref-2">[2]</a> <a class="cite" href="#ref-3">[3]</a></p>
+
+<h2>3. Update the fields at fixed material</h2>
+<p>At iteration m, hold p<sup>(m)</sup> fixed. Group the terms multiplying hᵢ and move the source contribution to the right.</p>
+<div class="eq"><span>Aᵢ = C P D − kᵢ² I<br>bᵢ = C P jᵢ</span><small>(4)</small></div>
+<p>With tᵢ denoting the appropriate target vector in Eq. (1), solve two independent constrained least-squares problems. <a class="cite" href="#ref-3">[3, §§1.2.5, 1.6.2]</a></p>
+<div class="eq"><span>min<sub>hᵢ</sub> ‖Aᵢ hᵢ − bᵢ‖₂²<br>subject to &nbsp; Fᵢ hᵢ = tᵢ</span><small>(5)</small></div>
+
+<p>To see how the equality is enforced, introduce a complex multiplier νᵢ. Suppress the wavelength index for one solve. The Lagrangian is</p>
+<div class="eq"><span>ℒ = ½ ‖A h − b‖₂²<br>+ Re {ν<sup>†</sup>(F h − t)}</span><small>(6)</small></div>
+<p>Requiring stationarity in h and satisfying the constraint gives the two coupled equations below. The dagger denotes the conjugate transpose.</p>
+<div class="eq"><span>A<sup>†</sup>A h + F<sup>†</sup>ν = A<sup>†</sup>b<br>F h = t</span><small>(7)</small></div>
+<p>The first equation says that the residual cannot be reduced by any infinitesimal field change that preserves the port constraints. The second keeps the output amplitudes fixed. This derivation shows the optimality conditions. A numerical implementation can solve the constrained system without explicitly forming A<sup>†</sup>A.</p>
+
+<h2>4. Update one structure for both wavelengths</h2>
+<p>Freeze the two fields from Step 3. Define qᵢ = D hᵢ − jᵢ. The identity diag(p)qᵢ = diag(qᵢ)p lets us rewrite Eq. (3) with the material as the unknown. <a class="cite" href="#ref-1">[1, Eq. 3]</a> <a class="cite" href="#ref-3">[3, §1.2.6]</a></p>
+<div class="eq"><span>Bᵢ = C diag(qᵢ), &nbsp; dᵢ = kᵢ² hᵢ<br>rᵢ = Bᵢ p − dᵢ</span><small>(8)</small></div>
+<p>In practice, only the columns corresponding to the design region are free. Contributions from the fixed waveguides and exterior move into dᵢ. For silicon and air, the remaining real variables lie between 1/12.25 and 1.</p>
+<div class="eq"><span>min<sub>p</sub> &nbsp; ‖B₁p − d₁‖₂² + ‖B₂p − d₂‖₂²<br>subject to &nbsp; 1/12.25 ≤ pⱼ ≤ 1</span><small>(9)</small></div>
+<p><strong>Both terms contain the same p.</strong> Minimizing each term with a separate material vector would produce two layouts. The shared variable is what makes the solution a candidate for a single two-channel device.</p>
+
+<details class="derivation"><summary>Derivation · Why the material step is convex</summary>
+<p>Stack B₁ and B₂ vertically to form B, and stack d₁ and d₂ to form d. For a real p and complex fields, the gradient of J(p) = ‖Bp − d‖₂² is 2 Re[B<sup>†</sup>(Bp − d)]. The Hessian is 2 Re(B<sup>†</sup>B). For any real perturbation v,</p>
+<div class="eq"><span>v<sup>T</sup> ∇²J v = 2 ‖Bv‖₂² ≥ 0.</span></div>
+<p>The Hessian is positive semidefinite, and the box bounds form a convex set. This proves convexity of the material step. The full problem still contains products of field and material variables. Solving the two steps exactly does not guarantee a global optimum. <a class="cite" href="#ref-2">[2]</a> <a class="cite" href="#ref-3">[3]</a></p>
+</details>
+
+<h2>5. Work through one iteration</h2>
+<p>To make the alternation visible, reduce each field to one free real coefficient uᵢ after imposing the output constraint. Let a single scalar p represent the shared material. The following dimensionless example uses invented coefficients to illustrate Eqs. (5) and (9). It is independent of the device simulation.</p>
+<div class="eq"><span>J = ∑<sub>i=1,2</sub> [(uᵢ − aᵢ)² + (p uᵢ − sᵢ)²]</span><small>(10)</small></div>
+<p>Choose a = (1, 2) and s = (0.2, 1.4). Differentiating J with respect to each free field coefficient and setting the derivative to zero gives the first update. Repeating the calculation with respect to p gives the second.</p>
+<div class="eq"><span>uᵢ ← <span class="frac"><span>aᵢ + p sᵢ</span><span>1 + p²</span></span><br>p ← clip <span class="frac"><span>u₁s₁ + u₂s₂</span><span>u₁² + u₂²</span></span></span><small>(11)</small></div>
+<p>Here clip enforces the bounds in Eq. (9). For a scalar quadratic, clipping the unconstrained minimizer is exact. For a full matrix B with interacting columns, clipping each coordinate independently generally fails to solve the bounded problem.</p>
+
+<figure id="iteration">
+<figcaption><strong>Figure 2.</strong> Alternating least squares for Eq. (10). Advance one step at a time. The two colored markers show the values of p preferred by each channel separately. The diamond shows the shared p.</figcaption>
+<svg viewBox="0 0 480 178" width="100%" role="img" aria-label="Two channel preferences and the current shared material value on a common scale">
+<g stroke="var(--rule)" fill="none"><path d="M124 28H452M124 72H452M124 116H452M124 144H452"/></g>
+<g fill="currentColor" font-size="15"><text x="0" y="33">Channel 1</text><text x="0" y="77">Channel 2</text><text x="0" y="121">Shared p</text><text x="124" y="165" text-anchor="middle">0</text><text x="288" y="165" text-anchor="middle">0.5</text><text x="452" y="165" text-anchor="middle">1</text></g>
+<circle id="pref1" r="6" cy="28" fill="var(--accent)"/><circle id="pref2" r="6" cy="72" fill="currentColor"/>
+<path id="shared" d="M0 108l8 8-8 8-8-8z" fill="var(--accent)"/>
+</svg>
+<output id="numbers" aria-live="polite"></output>
+<div class="controls"><button type="button" id="advance">1 · Update fields</button><button type="button" id="restart">Reset</button></div>
+<p id="step-note"></p>
+</figure>
+<script>
+(() => {
+  const el = id => document.getElementById(id)
+  const fmt = v => v.toFixed(5)
+  let p, u, v, step
+  function render() {
+    const loss = (u-1)**2 + (p*u-.2)**2 + (v-2)**2 + (p*v-1.4)**2
+    const x = value => 124 + 328*value
+    el('pref1').setAttribute('cx',x(.2/u))
+    el('pref2').setAttribute('cx',x(1.4/v))
+    el('shared').setAttribute('transform','translate('+x(p)+' 0)')
+    el('numbers').textContent = 'u₁ = '+fmt(u)+'   u₂ = '+fmt(v)+'\np = '+fmt(p)+'   J = '+fmt(loss)
+    el('advance').textContent = step%2 ? '2 · Update material' : '1 · Update fields'
+    el('step-note').textContent = step===0 ? 'Start with p = 1/12.25 and trial coefficients (1, 2). First, hold p fixed.' :
+      step%2 ? 'Field step '+(step+1)/2+'. Channel 1 favors p = '+fmt(.2/u)+'. Channel 2 favors p = '+fmt(1.4/v)+'. Next, combine their residuals.' :
+      'Iteration '+step/2+'. The material update weights the two preferences by u₁² and u₂². The fields can now adjust to the new p.'
+  }
+  function reset() {p=1/12.25;u=1;v=2;step=0;render()}
+  el('advance').onclick = () => {
+    if (step%2===0) {
+      u=(1+.2*p)/(1+p*p)
+      v=(2+1.4*p)/(1+p*p)
+    } else {
+      p=Math.max(1/12.25,Math.min(1,(.2*u+1.4*v)/(u*u+v*v)))
+    }
+    step++
+    render()
+  }
+  el('restart').onclick=reset
+  reset()
+})()
+</script>
+
+<p>The residual settles above zero. For J to vanish, we would need u₁ = 1 and u₂ = 2, which would simultaneously require p = 0.2 and p = 0.7. This small example shows why a converged iteration can still miss the requested optical response.</p>
+
+<h2>6. Convert the continuous design to silicon and air</h2>
+<p>The bounds in Eq. (9) permit intermediate permittivities. Our paper compared two ways of obtaining a binary design. <a class="cite" href="#ref-1">[1, §§2–3]</a> <a class="cite" href="#ref-4">[4]</a></p>
+<ul>
+<li><strong>Threshold after optimization.</strong> Assign silicon where ε<sub>r</sub> &gt; ε<sub>th</sub> and air elsewhere. The 1 × 2 design used ε<sub>th</sub> = 4.5. In inverse-permittivity coordinates the inequality reverses, so silicon corresponds to p &lt; 1/4.5.</li>
+<li><strong>Penalize intermediate materials during optimization.</strong> Threshold the previous iterate to obtain a binary reference. Encourage the next material update to remain near that reference. The 1 × 2 example used ε<sub>th</sub> = 6.0 and an increasing penalty over 15,000 iterations. A final threshold produced the binary layout.</li>
+</ul>
+<p>Let p<sub>bin</sub><sup>(m)</sup> be the inverse permittivity of the binary reference from iteration m. Using the paper’s convention of putting the weight γ inside the norm, the material objective becomes <a class="cite" href="#ref-1">[1, Eq. 4]</a></p>
+<div class="eq"><span>‖Bp − d‖₂² + γ<sub>m</sub>² ‖p − p<sub>bin</sub><sup>(m)</sup>‖₂²</span><small>(12)</small></div>
+<p>For a fixed reference, this simply appends rows γ<sub>m</sub>I to B and entries γ<sub>m</sub>p<sub>bin</sub><sup>(m)</sup> to d. The subproblem remains convex. The reference and weight change between iterations, so the monotonic decrease of a single fixed objective illustrated in Figure 2 need not hold for the full binarization procedure.</p>
+
+<h2>7. Validate the binary device</h2>
+<p>In the field step, the output is constrained by construction. Validation must release that constraint. Excite P₀, solve the physical problem for the final geometry, and measure the power at both outputs. We used finite-difference time-domain (FDTD) simulations to evaluate the spectral response. <a class="cite" href="#ref-1">[1, §3 and Fig. 2]</a></p>
+<table>
+<caption>Table 1. Simulated 2D results for the binary 1 × 2 demultiplexer. All values are in dB. Data from Ref. [1], pp. 3–4.</caption>
+<thead><tr><th>Method</th><th>λ (µm)</th><th>Transmission</th><th>Crosstalk</th></tr></thead>
+<tbody>
+<tr><td>Threshold</td><td>1.31</td><td>−0.59</td><td>−13.58</td></tr>
+<tr><td>Threshold</td><td>1.55</td><td>−0.95</td><td>−12.78</td></tr>
+<tr><td>Binary cost</td><td>1.31</td><td>−0.30</td><td>−17.80</td></tr>
+<tr><td>Binary cost</td><td>1.55</td><td>−0.54</td><td>−15.29</td></tr>
+</tbody></table>
+<p>At 1.31 µm the binarization-cost design improved transmission by 0.29 dB and reduced crosstalk by 4.22 dB relative to thresholding. At 1.55 µm the corresponding differences were 0.41 dB and 2.51 dB. These comparisons apply to the two reported 2D designs.</p>
+<p><strong>Dimensionality also matters.</strong> For the thresholded geometry, the paper reports a separate 3D FDTD calculation at a thickness of 300 nm. Transmission changed from −0.59 to −1.98 dB at 1.31 µm and from −0.95 to −1.71 dB at 1.55 µm. Those 3D numbers belong to the thresholded device. <a class="cite" href="#ref-1">[1, p. 6]</a></p>
+
+<p class="next"><strong>Three quantities to keep separate</strong><br>The target specifies the requested fields. The residual measures their consistency with Maxwell’s equations. The forward simulation determines the performance of the final device.</p>
+
+<h2>References</h2>
+<ol class="refs">
+<li id="ref-1">Y. A. Yilmaz, A. M. Alpkilic, A. Yeltik and H. Kurt (2020). <a href="https://doi.org/10.1016/j.optcom.2019.124522">Inverse design of efficient and compact 1 × N wavelength demultiplexer</a>. <i>Optics Communications</i>, 454, 124522.</li>
+<li id="ref-2">J. Lu and J. Vučković (2012). <a href="https://doi.org/10.1364/OE.20.007221">Objective-first design of high-efficiency, small-footprint couplers between arbitrary nanophotonic waveguide modes</a>. <i>Optics Express</i>, 20, 7221–7236.</li>
+<li id="ref-3">J. Lu and J. Vučković (2012). <a href="https://arxiv.org/abs/1207.2499">Objective-First Nanophotonic Design</a>. arXiv:1207.2499, preprint. See §§1.2.5–1.2.6 and 1.6.2.</li>
+<li id="ref-4">F. Callewaert, S. Butun, Z. Li and K. Aydin (2016). <a href="https://doi.org/10.1038/srep32577">Inverse design of an ultra-compact broadband optical diode based on asymmetric spatial mode conversion</a>. <i>Scientific Reports</i>, 6, 32577. See “Conversion to binary structure.”</li>
+</ol>
+</div>
