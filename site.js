@@ -58,3 +58,14 @@ document.addEventListener('DOMContentLoaded', () => {
   more.onclick = () => { expanded = !expanded; render(); if (!expanded) get('projects').scrollIntoView() }
   render()
 })
+
+document.addEventListener('DOMContentLoaded', () => {
+  const links = [...document.querySelectorAll('.portfolio nav a[href^="#"]')]
+  if (!links.length) return
+  function highlightSection() {
+    const active = links.filter(link => document.querySelector(link.hash).getBoundingClientRect().top <= 110).pop() || links[0]
+    links.forEach(link => link.classList.toggle('current', link === active))
+  }
+  highlightSection()
+  window.addEventListener('scroll', highlightSection, { passive: true })
+})
