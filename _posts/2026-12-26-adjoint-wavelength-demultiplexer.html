@@ -1,0 +1,135 @@
+---
+layout: post
+date: 2026-12-26 23:03:00 -0800
+permalink: /journal/adjoint-wavelength-demultiplexer/
+title: "Adjoint Optimization of a 1 × 2 Wavelength Demultiplexer"
+topic: "Optics & Photonics"
+excerpt: "Derive the two-wavelength adjoint gradient, inspect the sensitivities of 5,776 cells and compare the update with objective-first design."
+---
+
+<div class="paper pc inverse of adj">
+<div class="byline">Ahmet Mesut Alpkilic <span>Nanophotonics · 8 min read</span></div>
+<p class="lead">A change to one silicon cell can improve routing at 1.31 µm and degrade it at 1.55 µm. The adjoint method computes both effects for every cell. The optimizer then combines them into one change to the device.</p>
+
+<p>We will use the same T-junction as in <a href="/journal/objective-first-wavelength-demultiplexer/">Objective-First Design of a 1 × 2 Wavelength Demultiplexer</a>. Our 2020 paper used objective-first design. Here I formulate an adjoint alternative for the same routing task and test its gradient in a separate, simplified 2D model. <a class="cite" href="#ref-1">[1]</a></p>
+
+<h2>1. Specify the ports and the material</h2>
+<p>The fundamental TE mode enters from the left at P₀. The design region has 76 × 76 cells on a 37 nm grid. The waveguides are 17 cells wide. We keep the port numbering from Figure 2 of the paper. <a class="cite" href="#ref-1">[1, §3]</a></p>
+<table>
+<caption>Table 1. Channel indices used throughout the derivation.</caption>
+<thead><tr><th>Channel i</th><th>Wavelength</th><th>Target</th><th>Leakage</th></tr></thead>
+<tbody><tr><td>1</td><td>1.31 µm</td><td>P₁ · lower</td><td>P₂</td></tr><tr><td>2</td><td>1.55 µm</td><td>P₂ · upper</td><td>P₁</td></tr></tbody>
+</table>
+<p>Keep the inverse relative permittivity pⱼ = 1/ε<sub>r,j</sub> as the real design variable in cell j. Silicon gives the lower bound 1/12.25 and air the upper bound 1. Increasing pⱼ therefore <strong>decreases</strong> the local permittivity. This sign matters when interpreting a gradient map.</p>
+
+<h2>2. Solve the forward problem twice</h2>
+<p>For channel i, let hᵢ contain the complex magnetic field samples H<sub>z</sub>. We collect the discretized frequency-domain Maxwell equations into a residual rᵢ. <a class="cite" href="#ref-1">[1, Eqs. 1–3]</a> <a class="cite" href="#ref-2">[2, Appendix C]</a></p>
+<div class="eq"><span>rᵢ = Aᵢ(p)hᵢ − bᵢ(p) = 0<br>hᵢ = Aᵢ(p)⁻¹ bᵢ(p)</span><small>(1)</small></div>
+<p>The inverse denotes a linear solve. Aᵢ includes the material, spatial derivatives and boundary conditions. The source bᵢ launches the input. Both wavelengths use the same p, but their operators and fields differ. In each iteration we solve Eq. (1) at both wavelengths before evaluating the output.</p>
+
+<h2>3. Define a loss in terms of port amplitudes</h2>
+<p>Let the fixed vector c<sub>mi</sub> extract the outgoing mode at port m for channel i. With unit incident power and power-normalized modes, the complex amplitude a<sub>mi</sub> and transmitted power fraction T<sub>mi</sub> are <a class="cite" href="#ref-2">[2]</a> <a class="cite" href="#ref-3">[3]</a></p>
+<div class="eq"><span>a<sub>mi</sub> = c<sub>mi</sub><sup>†</sup> hᵢ &nbsp; · &nbsp; T<sub>mi</sub> = |a<sub>mi</sub>|²</span><small>(2)</small></div>
+<p>The dagger denotes conjugate transpose. For this article, I use the following loss, with a leakage weight β ≥ 0. Each wavelength contributes one desired transmission term and one leakage term.</p>
+<div class="eq"><span>L₁ = −T₁₁ + βT₂₁<br>L₂ = −T₂₂ + βT₁₂<br>L = L₁ + L₂</span><small>(3)</small></div>
+<p>Minimizing L rewards power in the intended modes and penalizes leakage. The negative sign is deliberate. Adding a constant to the loss would leave the gradient unchanged. All powers enter in linear units.</p>
+
+<h2>4. Construct the adjoint sources</h2>
+<p>The derivative of a complex amplitude needs special care because the loss is real. For a small field change dh, the change in power follows directly from |a|² = a<sup>*</sup>a, where the star means complex conjugation.</p>
+<div class="eq"><span>d|a|² = a* da + a da*<br>= 2 Re {a* c<sup>†</sup> dh}</span><small>(4)</small></div>
+<p>Define gᵢ by dLᵢ = 2 Re {gᵢ<sup>†</sup> dhᵢ}. Applying Eq. (4) to the two terms in each channel gives the sources below. This convention places the factor of two outside the real part. <a class="cite" href="#ref-2">[2, Appendix C]</a></p>
+<div class="eq"><span>g₁ = −a₁₁ c₁₁ + β a₂₁ c₂₁<br>g₂ = −a₂₂ c₂₂ + β a₁₂ c₁₂</span><small>(5)</small></div>
+<p>Each source combines two port contributions at <em>one frequency</em>. Their complex phases come from the forward solution. For example, if the leakage amplitude is already zero, its contribution to the first derivative vanishes.</p>
+
+<h2>5. Eliminate the field derivatives</h2>
+<p>Differentiating Eq. (1) gives the field change induced by a material perturbation. Directly solving for this change once per cell would be expensive. Instead, introduce one auxiliary field λᵢ per channel. <a class="cite" href="#ref-2">[2]</a> <a class="cite" href="#ref-4">[4]</a></p>
+<div class="eq"><span>Aᵢ dhᵢ = dbᵢ − (dAᵢ)hᵢ<br>Aᵢ<sup>†</sup> λᵢ = gᵢ</span><small>(6)</small></div>
+<p>Take the conjugate transpose of the second line. The resulting identity gᵢ<sup>†</sup> = λᵢ<sup>†</sup>Aᵢ lets us substitute the first line directly into the loss differential.</p>
+<div class="eq"><span>dLᵢ = 2 Re {λᵢ<sup>†</sup>Aᵢ dhᵢ}<br>= 2 Re {λᵢ<sup>†</sup>[dbᵢ − (dAᵢ)hᵢ]}</span><small>(7)</small></div>
+<p>Collect the coefficient of each real change dpⱼ and sum over the two wavelengths.</p>
+<div class="eq"><span><span class="frac"><span>∂L</span><span>∂pⱼ</span></span> = 2 Re ∑<sub>i=1,2</sub> λᵢ<sup>†</sup> ( <span class="frac"><span>∂bᵢ</span><span>∂pⱼ</span></span> − <span class="frac"><span>∂Aᵢ</span><span>∂pⱼ</span></span> hᵢ )</span><small>(8)</small></div>
+<p>The source derivative vanishes for a fixed excitation outside the adjustable region. Keeping it in Eq. (8) is important when the source itself depends on the material. A direct dependence of L on p, such as a material penalty, would add its own partial derivative.</p>
+<p><strong>Cost per gradient.</strong> Two forward and two adjoint solves give all 5,776 components for this scalar loss. Perturbing every cell separately with centered differences would require 2 × 5,776 × 2 = 23,104 forward solves. These counts exclude line searches and validation. They assume independent frequency-domain solves with one input per wavelength. <a class="cite" href="#ref-2">[2]</a></p>
+
+<h2>6. Evaluate the gradient on the grid</h2>
+<p>For a reproducible calculation, I used a scalar 2D H<sub>z</sub> finite-difference model. Let G take nearest-neighbor differences, W average adjacent cell values onto edges, and Δ be the grid spacing. In the following scaled operator, kᵢ = 2π/λᵢ and η is a fixed absorbing boundary profile. The imaginary unit is written as j in this equation.</p>
+<div class="eq"><span>Aᵢ = G<sup>T</sup> diag(Wp) G<br>− (kᵢΔ)² I − j diag(η)</span><small>(9)</small></div>
+<p>Only the central square varies. Substitution into Eq. (8) gives a local product on every edge. W<sup>T</sup> distributes the result back to neighboring cells. The symbol ⊙ denotes elementwise multiplication.</p>
+<div class="eq"><span>∇<sub>p</sub>Lᵢ = −2 W<sup>T</sup> Re { (Gλᵢ)* ⊙ (Ghᵢ) }</span><small>(10)</small></div>
+<p>The calculation starts with a silicon-filled square and β = 0.5. It uses Gaussian source and probe profiles, so the squared overlaps below are <strong>dimensionless proxies</strong> for the powers in Eq. (3). They cannot be interpreted as transmission efficiencies or compared numerically with the paper’s dB values.</p>
+
+<figure id="sens">
+<figcaption><strong>Figure 1.</strong> Sensitivity to inverse permittivity in the initial 76 × 76 region. Select a channel and move across the map, tap a cell or use the arrow keys. Rows count down from P₂ and columns count right from P₀, starting at zero.</figcaption>
+<div class="controls"><button type="button" data-map="0" aria-pressed="false">1.31 µm</button><button type="button" data-map="1" aria-pressed="false">1.55 µm</button><button type="button" data-map="2" aria-pressed="true">Sum</button></div>
+<div class="map-frame"><small>P₂ · upper</small>
+<canvas width="760" height="760" id="sensitivity" tabindex="0" aria-label="Sensitivity map. Use arrow keys to select a cell. The values appear below."></canvas>
+<small>P₁ · lower</small></div>
+<div class="scale"></div>
+<div class="ticks"><span>−3.66</span><span>0</span><span>+3.66</span></div>
+<output id="readout"></output>
+<div class="controls"><button type="button" data-cell="3131">Opposing signs</button><button type="button" data-cell="2677">Both negative</button></div>
+<small>One linear color scale for all three views. Orange indicates a negative derivative and blue a positive derivative. The colors show sensitivity, not optical intensity.</small>
+</figure>
+
+<p>At row 41, column 15, the channel derivatives are −1.64875 and +1.55632. Their sum is only −0.09243. Increasing p here helps the first channel but hurts the second. At row 35, column 17, both derivatives are negative. Their sum is about −2.959, so the same small increase gives a much larger first-order reduction in the joint loss.</p>
+
+<details class="derivation"><summary>Numerical setup and reproducible Python code</summary>
+<p>The 156 × 156 grid has a 40-cell margin around the design square. The waveguides extend into a 22-cell quadratic absorbing layer. Gaussian profiles with a standard deviation of five cells are normalized to unit Euclidean norm. The model uses a fixed current-like drive, one sampled field line per output and a simple edge average. It omits slab thickness, full modal flux normalization and fabrication constraints.</p>
+<p>The maps are computed from the two forward and two adjoint solutions of Eq. (9). The input and probes differ from the original study. All sensitivities and finite-difference checks in this article are new calculations. The script requires Python, NumPy and SciPy.</p>
+<a id="get-code" download="gradient.py" href="/assets/adjoint/gradient.py">Download the calculation (.py)</a>
+</details>
+
+<h2>7. Check the derivative and take a step</h2>
+<p>The initial p is at its lower bound. A symmetric difference around that point would sample a material outside the allowed interval. Instead, take the negative gradient, discard infeasible components and normalize the remaining direction v by its largest entry.</p>
+<div class="eq"><span>w = max(0, −∇L)<br>v = w / ‖w‖<sub>∞</sub>, &nbsp; w ≠ 0</span><small>(11)</small></div>
+<p>For a sufficiently small positive step t, the forward difference should approach the adjoint directional derivative. Here ∇L<sup>T</sup>v ≈ −507.97149.</p>
+<div class="eq"><span><span class="frac"><span>L(p + tv) − L(p)</span><span>t</span></span> → ∇L<sup>T</sup>v</span><small>(12)</small></div>
+<table>
+<caption>Table 2. One-sided check for the specific direction in Eq. (11). Relative error is the absolute discrepancy divided by the magnitude of the adjoint derivative.</caption>
+<thead><tr><th>Step t</th><th>Forward difference</th><th>Relative error</th></tr></thead>
+<tbody><tr><td>10⁻⁴</td><td>−507.98591</td><td>2.84 × 10⁻⁵</td></tr>
+<tr><td>10⁻⁵</td><td>−507.97614</td><td>9.15 × 10⁻⁶</td></tr>
+<tr><td>10⁻⁶</td><td>−507.97199</td><td>9.79 × 10⁻⁷</td></tr>
+<tr><td>10⁻⁷</td><td>−507.97154</td><td>9.93 × 10⁻⁸</td></tr></tbody>
+</table>
+<p>For t = 0.001, the linear prediction gives −0.85240. Solving both forward problems again gives <strong>L = −0.84980</strong>, down from −0.34442. The decrease confirms a useful first step for this model. The derivative check tests one direction, and neither test establishes a finished device.</p>
+<p>At later iterations, a projected gradient update with step size α can enforce both bounds. Recompute the fields and reduce α if the trial design fails to decrease the loss.</p>
+<div class="eq"><span>p<sup>(m+1)</sup> = clip(p<sup>(m)</sup> − α∇L, 1/12.25, 1)</span><small>(13)</small></div>
+<p>Clipping permits intermediate materials. Producing a silicon–air layout also requires a strategy for binarization and minimum features, followed by a fresh simulation of the resulting geometry. <a class="cite" href="#ref-5">[5]</a></p>
+
+<h2>8. Comparison with objective-first design</h2>
+<p>For the same material p, write the constrained output targets as Fᵢhᵢ = tᵢ. The two formulations differ in which condition they enforce throughout the search. <a class="cite" href="#ref-1">[1]</a> <a class="cite" href="#ref-6">[6]</a> <a class="cite" href="#ref-3">[3]</a></p>
+<div class="eq"><span>Objective-first<br>min<sub>p,h₁,h₂</sub> ∑ᵢ ‖rᵢ‖₂²<br>subject to Fᵢhᵢ = tᵢ</span><small>(14)</small></div>
+<div class="eq"><span>Adjoint-based optimization<br>min<sub>p</sub> L(h₁(p), h₂(p))<br>subject to rᵢ = 0</span><small>(15)</small></div>
+<p>Both formulations use the same material bounds. Equations (14) and (15) describe a basic continuous search before binarization.</p>
+<details class="derivation"><summary>How does the same material perturbation enter each method?</summary>
+<p>Hold hᵢ fixed and let Bᵢ be the material Jacobian of rᵢ. Its jth column is (∂Aᵢ/∂pⱼ)hᵢ − ∂bᵢ/∂pⱼ. In the <a href="/journal/objective-first-wavelength-demultiplexer/">previous derivation, Eq. (8)</a>, the residual is affine in p, so Bᵢ is exactly the matrix multiplying p.</p>
+<p>In the objective-first material step, drᵢ = Bᵢ dp. Differentiating the squared residual gives 2 Re {rᵢ<sup>†</sup>Bᵢ dp}. In the adjoint calculation the physical field changes with p, and Eq. (7) gives −2 Re {λᵢ<sup>†</sup>Bᵢ dp}.</p>
+<div class="eq"><span>∂<sub>p</sub> ‖rᵢ‖₂² = 2 Re {Bᵢ<sup>†</sup>rᵢ}<br>∇<sub>p</sub> Lᵢ = −2 Re {Bᵢ<sup>†</sup>λᵢ}</span></div>
+<p>This explains why a physically exact forward solve can have zero residual and still give a strong design gradient. The adjoint field carries information about the port objective even when rᵢ vanishes.</p>
+</details>
+<table class="compare">
+<caption>Table 3. One iteration of the two continuous formulations.</caption>
+<thead><tr><th>Operation</th><th>Objective-first</th><th>Adjoint-based</th></tr></thead>
+<tbody>
+<tr><td>Fields</td><td>Fit both target fields in separate constrained solves.</td><td>Solve Maxwell’s equations at both wavelengths.</td></tr>
+<tr><td>Mismatch</td><td>Intermediate fields may violate Maxwell’s equations.</td><td>Physical fields may miss the port targets.</td></tr>
+<tr><td>Material</td><td>Minimize the shared residual over bounded p.</td><td>Sum the channel gradients and take a feasible step.</td></tr>
+<tr><td>Progress</td><td>Track the residual and independently evaluate port power.</td><td>Track port loss and check the gradient and step size.</td></tr>
+</tbody></table>
+<p>One subtle difference concerns a dark target port. If its complex amplitude is exactly zero, the derivative of its power is also zero by Eq. (4). An objective-first field constraint can still impose a nonzero target amplitude. Conversely, if the prescribed amplitude and phase cannot be realized, the constrained fields may retain a nonzero physics residual. A power-based loss leaves the output phase free.</p>
+<p>In our 2020 objective-first study, the 2D binarization-cost design gave simulated transmissions of −0.30 dB and −0.54 dB at 1.31 and 1.55 µm, respectively. <a class="cite" href="#ref-1">[1, Fig. 2]</a> A quantitative comparison would require optimizing both layouts under matched constraints and evaluating both with the same normalized modes, material model and independent solver. The proxy loss in Table 2 cannot rank the methods.</p>
+
+<p class="next"><strong>Combining the methods</strong><br>Piggott and colleagues used objective-first design for initialization and adjoint-based descent for refinement in a separate 1,300/1,550 nm demultiplexer. <a class="cite" href="#ref-3">[3, Fig. 1]</a> For our T-junction, the corresponding experiment would start with the continuous objective-first layout, refine both channel powers, then validate the binary device over the full wavelength bands.</p>
+
+<h2>References</h2>
+<ol class="refs">
+<li id="ref-1">Y. A. Yilmaz, A. M. Alpkilic, A. Yeltik and H. Kurt (2020). <a href="https://doi.org/10.1016/j.optcom.2019.124522">Inverse design of efficient and compact 1 × N wavelength demultiplexer</a>. <i>Optics Communications</i>, 454, 124522. See §§2–3 and Fig. 2.</li>
+<li id="ref-2">L. Su et al. (2020). <a href="https://doi.org/10.1063/1.5131263">Nanophotonic inverse design with SPINS: Software architecture and practical considerations</a>. <i>Applied Physics Reviews</i>, 7, 011407. See Appendix C for differentiation of complex fields.</li>
+<li id="ref-3">A. Y. Piggott et al. (2015). <a href="https://doi.org/10.1038/nphoton.2015.69">Inverse design and demonstration of a compact and broadband on-chip wavelength demultiplexer</a>. <i>Nature Photonics</i>, 9, 374–377. See also the <a href="https://arxiv.org/abs/1504.00095">open manuscript</a>, p. 4.</li>
+<li id="ref-4">C. M. Lalau-Keraly, S. Bhargava, O. D. Miller and E. Yablonovitch (2013). <a href="https://doi.org/10.1364/OE.21.021693">Adjoint shape optimization applied to electromagnetic design</a>. <i>Optics Express</i>, 21, 21693–21701.</li>
+<li id="ref-5">A. Y. Piggott, J. Petykiewicz, L. Su and J. Vučković (2017). <a href="https://doi.org/10.1038/s41598-017-01939-2">Fabrication-constrained nanophotonic inverse design</a>. <i>Scientific Reports</i>, 7, 1786.</li>
+<li id="ref-6">J. Lu and J. Vučković (2012). <a href="https://doi.org/10.1364/OE.20.007221">Objective-first design of high-efficiency, small-footprint couplers between arbitrary nanophotonic waveguide modes</a>. <i>Optics Express</i>, 20, 7221–7236.</li>
+</ol>
+<script src="/assets/adjoint/map.js"></script>
+</div>

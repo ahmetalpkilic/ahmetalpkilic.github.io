@@ -52,3 +52,14 @@
 .of #step-note{min-height:5em;color:var(--soft);margin:0}
 .of .eq{overflow-wrap:anywhere}
 @media(max-width:510px){.of table{font-size:clamp(11px,3.2vw,15px)}.of #numbers{font-size:13px}.of .eq{font-size:clamp(14px,4.1vw,19px)}}
+.adj #sens button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+.adj .map-frame,.adj .scale,.adj .ticks{max-width:435px;margin:auto;text-align:center}
+.adj #sensitivity{width:100%;height:auto;display:block;cursor:crosshair}
+.adj .scale{height:9px;margin-top:12px;background:linear-gradient(90deg,#ff9d45,#121924,#4cc0ff)}
+.adj .ticks{display:flex;justify-content:space-between;font-size:13px}
+.adj #readout{white-space:pre;font:15px/1.5 monospace;margin:17px auto}
+.adj #sens small{display:block;font:14px/1.55 system-ui}
+.adj .compare{table-layout:fixed;font-size:16px}
+.adj .compare :is(th,td){vertical-align:top;text-align:left;padding:12px 8px;overflow-wrap:anywhere}
+.adj .compare :first-child:is(th,td){width:20%}
+@media(max-width:570px){.adj .compare thead{display:none}.adj .compare :is(td,tr){display:block}.adj .compare td:first-child{width:auto;background:var(--wash);font-weight:bold}.adj .compare td:nth-child(2):before{content:'Objective-first · ';color:var(--accent)}.adj .compare td:nth-child(3):before{content:'Adjoint · ';color:var(--accent)}.adj .eq{font-size:clamp(13px,3.8vw,18px)}}
