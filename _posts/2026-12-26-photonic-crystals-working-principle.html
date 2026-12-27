@@ -1,0 +1,118 @@
+---
+layout: post
+permalink: /journal/photonic-crystals-working-principle/
+title: "Photonic Crystals — Working Principle"
+topic: "Optics & Photonics"
+excerpt: "A short introduction to dielectric periodicity, Bloch waves and the formation of a photonic band gap."
+---
+
+<div class="paper pc">
+<div class="byline">Ahmet Mesut Alpkilic <span>Photonics · 4 min read</span></div>
+
+<p class="lead">A photonic crystal is a material structure whose optical properties repeat in space. In a dielectric photonic crystal, a periodic variation in refractive index can prevent light from propagating over a range of frequencies. This interval is called a <em>photonic band gap</em>. <a class="cite" href="#ref-1">[1]</a></p>
+
+<h2>1. Dielectric periodicity</h2>
+<p>The relative permittivity ε<sub>r</sub> describes how a dielectric responds to an electric field. In an ideal photonic crystal, translating the structure by a lattice vector <b>R</b> leaves the permittivity unchanged. <a class="cite" href="#ref-1">[1]</a></p>
+<div class="eq"><span>ε<sub>r</sub>(<b>r</b> + <b>R</b>) = ε<sub>r</sub>(<b>r</b>)</span><small>(1)</small></div>
+<p>Here <b>r</b> is the position in the material. The number of independent directions in which the structure repeats determines its dimensionality. <a class="cite" href="#ref-2">[2]</a></p>
+<ul>
+<li><strong>1D.</strong> Alternating dielectric layers repeat along one axis.</li>
+<li><strong>2D.</strong> A lattice of air holes in a dielectric slab repeats in the plane of the slab.</li>
+<li><strong>3D.</strong> A periodic array of dielectric spheres repeats along three independent directions.</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 560 156" role="img" aria-label="Four repetitions of high and low index layers. Each period a contains one high index layer H and one low index layer L." width="100%">
+<defs><pattern id="bilayer" patternUnits="userSpaceOnUse" x="40" width="120" height="156">
+<rect width="49" height="60" y="48" fill="var(--accent)" opacity=".42"/><rect x="49" width="71" height="60" y="48" fill="var(--soft)" opacity=".13"/>
+<g fill="currentColor" font-size="16" text-anchor="middle"><text x="24" y="84">H</text><text x="84" y="84">L</text></g></pattern></defs>
+<rect x="40" y="48" height="60" width="480" fill="url(#bilayer)"/>
+<path d="M40 42V25M40 32H160M160 25V42M40 115V126H89V115M89 126H160V115M210 128H518l-8 -5m8 5-8 5" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<g fill="currentColor" font-size="16" text-anchor="middle"><text x="100" y="21">a</text><text x="64" y="146">d<tspan baseline-shift="sub" font-size="12">H</tspan></text><text x="125" y="146">d<tspan baseline-shift="sub" font-size="12">L</tspan></text><text x="534" y="134">z</text></g>
+</svg>
+<figcaption><strong>Figure 1.</strong> A one-dimensional dielectric lattice. Each period <i>a</i> consists of a high-index layer H and a low-index layer L. The drawing shows four periods of the structure modeled below. <a class="cite" href="#ref-3">[3]</a></figcaption>
+</figure>
+
+<h2>2. Wave propagation in a periodic medium</h2>
+<p>Consider light traveling perpendicular to the layers in Figure 1. Assume that both materials are isotropic, nonmagnetic and lossless, with refractive indices that are constant over the frequency range of interest. For a monochromatic wave, Maxwell’s equations reduce to the one-dimensional wave equation. <a class="cite" href="#ref-3">[3]</a></p>
+<div class="eq"><span><span class="frac"><span>d²<i>E</i></span><span>d<i>z</i>²</span></span> + <span class="frac"><span>ω²</span><span>c²</span></span> n²(z) E(z) = 0</span><small>(2)</small></div>
+<p><i>E</i> is the transverse electric field amplitude, ω is angular frequency, and <i>c</i> is the speed of light in vacuum. The refractive index satisfies n(z + a) = n(z), where a = d<sub>H</sub> + d<sub>L</sub>.</p>
+<p>Bloch’s theorem gives a useful form for the field in an infinite periodic medium. <a class="cite" href="#ref-1">[1]</a> <a class="cite" href="#ref-3">[3]</a></p>
+<div class="eq"><span>E(z) = u<sub>K</sub>(z)e<sup>iKz</sup><br>u<sub>K</sub>(z + a) = u<sub>K</sub>(z)</span><small>(3)</small></div>
+<p>The function <i>u</i><sub>K</sub> repeats from cell to cell. The exponential sets the phase change across each period. For a real Bloch wave number <i>K</i>, the field at equivalent points in adjacent cells differs only in phase.</p>
+
+<h2>3. Formation of a band gap</h2>
+<p>For each real value of <i>K</i>, the wave equation admits a set of frequencies. Plotting these frequencies against <i>K</i> gives a series of curves called <strong>photonic bands</strong>. A gap separates two bands when the highest frequency of the lower band lies below the lowest frequency of the next. <a class="cite" href="#ref-1">[1]</a></p>
+<p>In a layered crystal, each interface reflects part of the wave. Whether those reflections reinforce one another depends on the phase they acquire. Consider reflections from equivalent interfaces one period apart. <a class="cite" href="#ref-4">[4]</a></p>
+<ul>
+<li><strong>One pass.</strong> At the first Bragg condition, light accumulates a phase of π radians as it crosses one pair of layers.</li>
+<li><strong>Round trip.</strong> The reflection from the deeper interface travels through the pair twice. The extra phase is 2π, so the reflected waves return in phase.</li>
+</ul>
+<p>This explains the strong reflection near the center of the gap. To determine which frequencies fall inside it, we need to find where the wave equation has no real <i>K</i>. <a class="cite" href="#ref-3">[3]</a></p>
+
+<h2>4. A one-dimensional example</h2>
+<p>Let λ<sub>0</sub> be the design wavelength in vacuum. In a quarter-wave stack, both layers have the same optical thickness even though their physical thicknesses differ. <a class="cite" href="#ref-4">[4]</a></p>
+<div class="eq"><span>n<sub>H</sub>d<sub>H</sub> = n<sub>L</sub>d<sub>L</sub> = λ<sub>0</sub>/4</span><small>(4)</small></div>
+<p>For λ<sub>0</sub> = 550 nm, n<sub>H</sub> = 2.10 and n<sub>L</sub> = 1.45, Eq. (4) gives <strong>d<sub>H</sub> = 65.5 nm</strong> and <strong>d<sub>L</sub> = 94.8 nm</strong>. One period is approximately 160.3 nm.</p>
+<p>Both layers introduce a phase delay δ = (π/2)(ω/ω<sub>0</sub>), where ω<sub>0</sub> = 2πc/λ<sub>0</sub>. Applying the electromagnetic boundary conditions at the interfaces gives the following dispersion relation for this equal-optical-thickness case. <a class="cite" href="#ref-3">[3]</a> <a class="cite" href="#ref-5">[5]</a></p>
+<div class="eq"><span>cos(Ka) = cos²δ − <span class="frac"><span>1</span><span>2</span></span> (<span class="frac"><span>n<sub>H</sub></span><span>n<sub>L</sub></span></span> + <span class="frac"><span>n<sub>L</sub></span><span>n<sub>H</sub></span></span>) sin²δ</span><small>(5)</small></div>
+<p>At the design frequency, δ = π/2. Substituting the two indices into Eq. (5) gives <strong>cos(Ka) ≈ −1.069</strong>. A real angle cannot have a cosine below −1. The Bloch wave number must therefore be complex, and the field entering a semi-infinite crystal decays with depth. <a class="cite" href="#ref-5">[5]</a></p>
+
+<figure id="bands">
+<figcaption><strong>Figure 2.</strong> First two photonic bands at normal incidence. The shaded region marks the frequency gap. The horizontal axis gives the phase change per period in units of π. The vertical axis gives frequency relative to the design frequency.</figcaption>
+<svg viewBox="0 0 500 310" role="img" aria-label="First two allowed frequency bands and the gap between them, calculated from equation five" width="100%">
+<g stroke="var(--rule)" fill="none"><path d="M65 24H465M65 84H465M65 144H465M65 204H465M65 264H465M265 24V264M465 24V264"/></g>
+<rect id="gap" x="65" width="400" y="130" height="28" fill="var(--accent)" opacity=".19"/>
+<g stroke="currentColor" fill="none"><path d="M65 24V264H465"/></g>
+<g fill="currentColor" font-size="15" text-anchor="middle"><text x="46" y="29">2</text><text x="46" y="89">1.5</text><text x="46" y="149">1</text><text x="46" y="209">0.5</text><text x="46" y="269">0</text><text x="65" y="284">0</text><text x="265" y="284">0.5</text><text x="465" y="284">1</text><text x="265" y="304">Ka / π</text><text transform="translate(17 144) rotate(-90)">ω / ω₀</text><text x="174" y="149" id="gap-label">Band gap</text></g>
+<g stroke="var(--accent)" stroke-width="3" fill="none"><path id="lower"/><path id="upper"/></g>
+</svg>
+<label for="index-h">High refractive index, n<sub>H</sub> <b id="nh">2.10</b></label>
+<input id="index-h" type="range" min="1.45" max="2.80" step="0.01" value="2.10">
+<output id="band-result" for="index-h"></output>
+<p>Set n<sub>H</sub> to 1.45. With both indices equal, the interfaces no longer reflect and the bands meet. Raise n<sub>H</sub> to open the gap again.</p>
+<small>Calculated from Eq. (5) for an infinite stack. The shaded interval spans 492.3–623.0 nm at the initial settings. The slider holds n<sub>L</sub> and λ<sub>0</sub> fixed and adjusts d<sub>H</sub> to preserve Eq. (4). Both figures use illustrative parameters chosen for this article. <a class="cite" href="#ref-5">[5]</a></small>
+</figure>
+<script>
+(() => {
+  const el = id => document.getElementById(id)
+  function plot() {
+    const high = Number(el('index-h').value), low = 1.45
+    const coefficient = 2 * Math.sqrt(high * low) / (high + low)
+    const band = q => 2 / Math.PI * Math.asin(Math.min(1,coefficient * Math.sin(Math.PI * q / 2)))
+    let lower = '', upper = ''
+    for (let i = 0; i <= 200; i++) {
+      const x = 65 + 2 * i, y = 120 * band(i / 200)
+      const cmd = (i ? 'L' : 'M') + x + ' '
+      lower += cmd + (264 - y)
+      upper += cmd + (24 + y)
+    }
+    el('lower').setAttribute('d', lower)
+    el('upper').setAttribute('d', upper)
+    const halfGap = 1 - band(1)
+    el('gap').setAttribute('y', 144 - 120 * halfGap)
+    el('gap').setAttribute('height', 240 * halfGap)
+    el('gap-label').style.display = halfGap > .08 ? '' : 'none'
+    el('nh').textContent = high.toFixed(2)
+    el('band-result').textContent = high === low ? 'No gap · identical indices' :
+      'Gap width Δω / ω₀ = ' + (200 * halfGap).toFixed(1) + '%\n' +
+      (550 / (1 + halfGap)).toFixed(1) + '–' + (550 / (1 - halfGap)).toFixed(1) + ' nm'
+  }
+  el('index-h').addEventListener('input',plot)
+  plot()
+})()
+</script>
+
+<h2>5. Scope of the result</h2>
+<p>The calculated gap applies to light incident along the stacking axis. A <strong>complete photonic band gap</strong> excludes propagation in every direction and for both polarizations. A normal-incidence calculation alone cannot establish that result. <a class="cite" href="#ref-1">[1]</a></p>
+<p>A finite stack also allows some transmission. Adding periods reduces transmission within the stop band, even though the ideal materials absorb no energy. The remaining power is reflected. <a class="cite" href="#ref-3">[3]</a> <a class="cite" href="#ref-4">[4]</a></p>
+
+<h2>References</h2>
+<ol class="refs">
+<li id="ref-1">S. G. Johnson and J. D. Joannopoulos (2003). <a href="https://doi.org/10.1016/S1359-6454(03)00464-6">Designing synthetic optical media: photonic crystals</a>. <i>Acta Materialia</i>, 51, 5823–5835.</li>
+<li id="ref-2">Y. Zhang et al. (2025). <a href="https://doi.org/10.3390/cryst15020124">Physical and Chemical Preparation Techniques and Applications of Photonic Crystals: A Review</a>. <i>Crystals</i>, 15, 124. See Fig. 1.</li>
+<li id="ref-3">P. Yeh, A. Yariv and C.-S. Hong (1977). <a href="https://doi.org/10.1364/JOSA.67.000423">Electromagnetic propagation in periodic stratified media. I. General theory</a>. <i>Journal of the Optical Society of America</i>, 67, 423–438.</li>
+<li id="ref-4">C. Zhang, R. ElAfandy and J. Han (2019). <a href="https://doi.org/10.3390/app9081593">Distributed Bragg Reflectors for GaN-Based Vertical-Cavity Surface-Emitting Lasers</a>. <i>Applied Sciences</i>, 9, 1593.</li>
+<li id="ref-5">G. V. Morozov (2026). <a href="https://doi.org/10.1007/s11082-026-09016-7">Supercell periodicity of all solutions at rational Bloch phases in one-dimensional photonic crystals</a>. <i>Optical and Quantum Electronics</i>, 58, 410. See the binary crystal dispersion relation and Fig. 2.</li>
+</ol>
+</div>
