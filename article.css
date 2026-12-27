@@ -1,0 +1,22 @@
+.notebook:has(.paper){max-width:740px;margin:48px auto 80px;font-size:18px;line-height:1.68}
+.notebook:has(.paper) h1{font:normal clamp(36px,5vw,56px)/1.08 Georgia,serif;letter-spacing:-.04em;margin:18px 0 21px;text-wrap:balance}
+.paper .byline{display:flex;justify-content:space-between;gap:6px 20px;flex-wrap:wrap;font-size:15px;padding-bottom:20px;border-bottom:1px solid var(--rule)}
+.paper .byline span,.paper .refs,.paper .calculation{font-size:15px;color:var(--soft)}
+.paper h2{font:600 clamp(22px,3vw,27px)/1.24 -apple-system,Arial,sans-serif;color:var(--ink);text-transform:none;letter-spacing:-.035em;margin:35px 0 12px}
+.paper h2:before{content:none}
+.paper p{margin:12px 0 16px;color:var(--ink)}
+.paper .lead{font:normal clamp(21px,2.6vw,25px)/1.45 Georgia,serif;margin:26px 0}
+.paper strong{font-size:inherit;color:var(--ink);font-weight:600}
+.paper li{padding-left:6px;margin:12px 0}
+.paper li::marker{color:var(--accent);font-weight:600}
+.paper ul,.paper ol{padding-left:22px}
+.paper figure{border:1px solid var(--rule);border-radius:12px;margin:24px 0 10px;padding:18px 22px;font-size:16px}
+.paper figcaption strong,.paper output,.paper .next strong{color:var(--accent)}
+.paper output{display:block;font:600 17px monospace;text-align:center}
+.paper #shift{width:100%;margin:12px 0;padding:0;accent-color:var(--accent);cursor:pointer}
+.paper .next{border-left:3px solid var(--accent);margin:30px 0;padding:10px 20px;background:var(--wash);font-size:16px}
+.paper .refs{margin-bottom:38px;overflow-wrap:anywhere}
+@media(max-width:600px){.notebook:has(.paper){font-size:16px;margin:28px auto}.paper figure{padding:14px}.paper .byline{display:grid}}
+.paper .cite{font:500 .78em/1.2 Menlo,monospace;vertical-align:super;white-space:nowrap}
+.paper .refs li{scroll-margin-top:1.5em}
+.paper .refs li:target{background:var(--wash);outline:4px solid var(--wash)}
