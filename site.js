@@ -79,69 +79,91 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 })
 
-// Clip a magnified copy of the hovered content. The original stays interactive.
+// Apply radial barrel distortion only to the background lattice.
 document.addEventListener('DOMContentLoaded', () => {
-  const toggle = document.querySelector('#zoom')
-  if (!toggle) return
-  const desktop = matchMedia('(min-width:851px) and (any-hover:hover) and (any-pointer:fine)')
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)')
-  let enabled = !reduce.matches
-  try { enabled = (localStorage.getItem('lens') ?? String(enabled)) === 'true' } catch {}
-  const lens = document.createElement('div')
-  lens.className = 'lens'
-  lens.inert = true
-  lens.setAttribute('aria-hidden','true')
-  let source, copy, frame, x, y
-  function hide() {
-    cancelAnimationFrame(frame)
-    frame = 0
-    source = null
-    lens.remove()
-  }
-  function update() {
-    toggle.hidden = !desktop.matches
-    toggle.setAttribute('aria-pressed', String(enabled))
-    hide()
-  }
-  toggle.onclick = () => {
-    enabled = !enabled
-    try { localStorage.setItem('lens', String(enabled)) } catch {}
-    update()
-  }
-  desktop.addEventListener('change', update)
-  update()
+  const canvas = document.querySelector('header .grid')
+  if (!canvas) return
+  const hero = canvas.parentElement
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let width, height, spacing, radius, color, fade
+  let x = 0, y = 0, targetX = 0, targetY = 0, strength = 0, target = 0, frame = 0
+
   function draw() {
-    frame = 0
-    const rect = source.getBoundingClientRect()
-    const scale = source.matches('header') ? 1.55 : 1.3
-    const radius = lens.offsetWidth / 2
-    copy.style.width = rect.width + 'px'
-    copy.style.transform = 'translate(' + (radius-(x-rect.left)*scale) + 'px,' + (radius-(y-rect.top)*scale) + 'px) scale(' + scale + ')'
-    lens.style.transform = 'translate(' + (x-radius) + 'px,' + (y-radius) + 'px)'
-  }
-  document.addEventListener('pointermove', event => {
-    if (!desktop.matches || !enabled || event.pointerType !== 'mouse' || event.buttons) return hide()
-    const next = event.target.closest('header, #experience article, #education article, #publications article, #results article')
-    if (!next || event.target.closest('a,button,input,select')) return hide()
-    if (source !== next) {
-      source = next
-      copy = document.createElement('div')
-      const replica = source.cloneNode(true)
-      const style = getComputedStyle(source)
-      for (const prop of ['padding','borderTop','gridTemplateColumns','gap']) {
-        replica.style[prop] = style[prop]
+    ctx.clearRect(0, 0, width, height)
+    ctx.strokeStyle = color
+    ctx.beginPath()
+    // Extend the source grid beyond the edges to avoid clipping curved lines.
+    const pad = spacing * 2
+    function line(vertical, offset) {
+      const length = vertical ? height : width
+      for (let t = -pad; t <= length + pad; t += 4) {
+        const u = vertical ? offset : t
+        const v = vertical ? t : offset
+        const dx = u - x, dy = v - y
+        const f = Math.max(0, 1 - (dx * dx + dy * dy) / (radius * radius))
+        const warp = strength * 0.82 * f * f * f
+        const a = u + dx * warp, b = v + dy * warp
+        if (t === -pad) ctx.moveTo(a, b)
+        else ctx.lineTo(a, b)
       }
-      replica.style.margin = '0'
-      copy.append(replica)
-      copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'))
-      copy.querySelectorAll('a').forEach(el => el.removeAttribute('href'))
-      lens.replaceChildren(copy)
-      document.body.append(lens)
     }
-    x = event.clientX
-    y = event.clientY
-    if (!frame) frame = requestAnimationFrame(draw)
+    for (let i = -pad; i <= width + pad; i += spacing) line(true, i + 0.5)
+    for (let i = -pad; i <= height + pad; i += spacing) line(false, i + 0.5)
+    ctx.stroke()
+    ctx.globalCompositeOperation = 'destination-in'
+    ctx.fillStyle = fade
+    ctx.fillRect(0, 0, width, height)
+    ctx.globalCompositeOperation = 'source-over'
+  }
+
+  function resize() {
+    width = canvas.clientWidth
+    height = canvas.clientHeight
+    const scale = Math.min(2, window.devicePixelRatio || 1)
+    canvas.width = Math.round(width * scale)
+    canvas.height = Math.round(height * scale)
+    ctx.setTransform(scale, 0, 0, scale, 0, 0)
+    spacing = width < 600 ? 28 : 38
+    radius = Math.min(215, width * 0.4)
+    color = getComputedStyle(hero).getPropertyValue('--rule').trim()
+    fade = ctx.createLinearGradient(0, 0, width, 0)
+    fade.addColorStop(0, '#0001')
+    fade.addColorStop(0.45, '#0003')
+    fade.addColorStop(1, '#000c')
+    draw()
+  }
+
+  function animate() {
+    frame = 0
+    x += (targetX - x) * 0.32
+    y += (targetY - y) * 0.32
+    strength += (target - strength) * 0.18
+    if (Math.abs(strength - target) < 0.002) strength = target
+    draw()
+    if (strength !== target || (target && Math.hypot(targetX - x, targetY - y) > 0.1)) schedule()
+  }
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(animate)
+  }
+  function reset() {
+    target = 0
+    schedule()
+  }
+  hero.addEventListener('pointermove', event => {
+    if (reduced.matches || event.pointerType === 'touch') return
+    const rect = canvas.getBoundingClientRect()
+    targetX = event.clientX - rect.left
+    targetY = event.clientY - rect.top
+    if (!strength) { x = targetX; y = targetY }
+    target = 1
+    schedule()
   })
-  for (const name of ['scroll','resize','blur','pointerdown','keydown']) window.addEventListener(name, hide)
-  document.documentElement.addEventListener('pointerleave', hide)
+  hero.addEventListener('pointerleave', reset)
+  window.addEventListener('blur', reset)
+  reduced.addEventListener('change', reset)
+  new ResizeObserver(resize).observe(hero)
+  new MutationObserver(resize).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']})
+  resize()
 })
