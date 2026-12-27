@@ -45,6 +45,8 @@ document.addEventListener('DOMContentLoaded', () => {
       row.querySelector('small').textContent = category
       const link = row.querySelector('a')
       link.href = 'https://github.com/ahmetalpkilic/' + slug
+      link.target = "_blank"
+      link.rel = "noopener noreferrer"
       link.textContent = title + ' ↗'
       row.querySelector('p').textContent = summary
       results.append(row)
@@ -68,4 +70,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   highlightSection()
   window.addEventListener('scroll', highlightSection, { passive: true })
+})
+
+document.addEventListener('DOMContentLoaded', () => {
+  for (const link of document.querySelectorAll('.notebook a[href]:not([href^="#"])')) {
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+  }
 })
