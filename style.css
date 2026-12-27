@@ -1,32 +1,44 @@
 *{box-sizing:border-box}
-html{background:#f8f8f5;color:#1c201e;font:16px "Helvetica Neue",Arial,sans-serif}
-body{width:min(86%,1220px);margin:auto}
-header,nav,.links,footer,.hero{display:flex;align-items:center}
-header,footer{height:88px;font-size:15px;gap:32px}
-header{border-bottom:1px solid #bbbfb9}
-.brand{margin-right:auto;font-weight:700;letter-spacing:-.061em;font-size:25px}
-nav{gap:32px}
-a,button{color:inherit;text-decoration:none;transition:color .18s}
-button{cursor:pointer;background:none;border:none;border-left:1px solid #c4c7c0;font:inherit;padding:1px 0 1px 30px}
-a:hover,button:hover{color:#345fbc}
-.hero{position:relative;min-height:clamp(460px,43vw,610px);justify-content:space-between}
-h1,h2,p{margin:0;font-weight:500}
-h1{font-size:min(8vw,114px);line-height:.97;letter-spacing:-.061em}
-p{margin:26px 0 44px;font-size:clamp(24px,2.3vw,34px);letter-spacing:-.04em;color:#626661;font-weight:400}
-.links{gap:28px;font-size:16px}
-.links a{border-bottom:1px solid #b1b4af;padding:0 0 5px}
-.links a:after,a.entry:after{content:"↗";margin-left:7px;font-family:Arial}
-#surface{width:43%;overflow:visible}
-section+section{margin-bottom:88px}
-h2{border-bottom:1px solid;padding-bottom:20px;font-size:clamp(26px,2.25vw,34px);letter-spacing:-.05em}
-.entry{display:grid;grid-template-columns:26% 1fr auto;align-items:center;border-bottom:1px solid #cbcec8;padding:29px 0;font-size:clamp(20px,1.8vw,27px);letter-spacing:-.035em}
-small{font-size:15px;color:#626661;letter-spacing:0}
-footer{justify-content:space-between;color:#555953;border-top:1px solid #bbbfb9}
-@media(max-width:800px){
-body{width:89%}header,nav,footer{gap:16px;font-size:14px}header{height:68px}button{padding-left:15px}
-.hero{display:block;padding:60px 0 40px}h1{font-size:14.2vw}p{margin:20px 0 30px}
-.links{gap:4vw;font-size:clamp(13px,3.6vw,16px)}.links a:after{margin-left:3px}
-#surface{display:block;width:min(85%,370px);margin:28px auto 0}
-.entry{grid-template-columns:1fr auto;gap:10px;padding:22px 0}
-small{grid-column:1/-1;font-size:14px}section+section{margin-bottom:56px}
+body{width:min(90%,800px);margin:auto;color:#24272a;font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;position:relative}
+a{color:#175d9f;text-decoration:none}
+a:hover,button:hover{text-decoration:underline}
+button{position:absolute;right:0;top:18px;color:#505963;background:none;cursor:pointer;font-size:14px;border:0;padding:6px}
+header{display:flex;align-items:center;justify-content:center;gap:34px;padding:64px 0 52px}
+img{object-fit:cover;border-radius:50%}
+h1,h2,p{font-weight:400;margin:0}
+h1{font-size:39px;letter-spacing:-1.4px;line-height:1.2}
+p{font-size:22px;color:#535960;margin:4px 0 15px}
+.links{display:flex;gap:21px;font-size:16px}
+section,footer{border-top:1px solid #ddd;padding:30px 0 36px}
+h2{font-size:25px;letter-spacing:-.65px;margin-bottom:20px;font-weight:500}
+article,.entry{display:grid;grid-template-columns:90px 1fr;gap:10px}
+article+article{margin-top:19px}
+article div div,small,footer{color:#646b72;font-size:15px}
+small{padding-top:2px}
+.entry{grid-template-columns:200px 1fr}
+.entry+.entry{margin-top:13px}
+#education .entry{grid-template-columns:90px 1fr}
+footer{display:flex;justify-content:space-between}
+@media(max-width:680px){
+header{flex-direction:column;text-align:center;gap:18px;padding:40px 0 32px}
+img{width:112px;height:112px}h1{font-size:clamp(26px,7.3vw,34px);letter-spacing:-.8px}
+p{font-size:19px;margin:5px 0 12px}
+.links{gap:16px;font-size:15px;justify-content:center}
+article,#education .entry{grid-template-columns:48px 1fr}
+.entry{grid-template-columns:1fr;gap:0}
+body{font-size:16px}section{padding:24px 0}h2{font-size:22px}
+}
+header{justify-content:flex-start;padding-bottom:30px}
+h1,h2{font-family:Georgia,"Times New Roman",serif;color:#192631}
+h1{font-size:clamp(28px,5vw,46px)}
+h2{font-size:28px}
+a{color:#155b79}
+.links a{border-bottom:1px solid #b3cbd3}
+.bio{color:#39434b;font-size:18px;line-height:1.65;margin-bottom:36px}
+article a{font-weight:500}
+article div div{margin-top:3px}
+@media(max-width:680px){
+h1{font-size:clamp(27px,8vw,36px)}
+h2{font-size:25px}
+.bio{font-size:16px;margin-bottom:26px}
 }
