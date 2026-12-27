@@ -1,0 +1,163 @@
+---
+layout: post
+permalink: /journal/inverse-design-in-nanophotonics/
+title: "Inverse Design in Nanophotonics"
+topic: "Optics & Photonics"
+excerpt: "A wavelength demultiplexer illustrates how Maxwell solvers, convex subproblems and adjoint gradients fit into nanophotonic design."
+---
+
+<div class="paper pc inverse">
+<div class="byline">Ahmet Mesut Alpkilic <span>Nanophotonics · 7 min read</span></div>
+
+<p class="lead">In nanophotonic inverse design, we specify how a device should transform light and search for a material distribution that produces that response. The search has two parts. An electromagnetic solver predicts what a proposed structure does. An optimizer decides how to change it. <a class="cite" href="#ref-1">[1]</a></p>
+
+<h2>1. Specifying the optical response</h2>
+<p>Consider a waveguide carrying light at 1.31 µm and 1.55 µm. We want one wavelength to leave through port A and the other through port B. The input and output waveguides are fixed. The design variables describe the material between them.</p>
+
+<figure class="router">
+<svg viewBox="0 0 520 196" width="100%" role="img" aria-label="A common input on the left enters a design region. The target output at 1.31 micrometers is above it and the target at 1.55 micrometers is below.">
+<g fill="var(--wash)" stroke="var(--soft)"><rect x="18" y="79" width="182" height="38"/><rect x="245" y="5" width="38" height="186"/></g>
+<rect x="199" y="33" width="130" height="130" stroke="var(--accent)" stroke-width="1.7" stroke-dasharray="5 4" fill="var(--bg)"/>
+<g stroke="var(--accent)" stroke-width="3" fill="none"><path d="M31 91H181l-9 -6m9 6-9 6M264 27V6l-6 8m6-8 6 8"/></g>
+<g stroke="currentColor" stroke-width="2.5" fill="none"><path stroke-dasharray="7 5" d="M31 105H181M264 168V190"/><path d="M172 99l9 6-9 6M258 182l6 8 6-8"/></g>
+<g font-size="16" fill="currentColor"><text x="18" y="62">Input</text><text x="264" y="94" text-anchor="middle">Design</text><text x="264" y="114" text-anchor="middle">region</text><text x="300" y="21" fill="var(--accent)">A · 1.31 µm</text><text x="300" y="185">B · 1.55 µm</text></g>
+</svg>
+<figcaption><strong>Figure 1.</strong> Target routing for a 1 × 2 wavelength demultiplexer. The arrows indicate the desired outputs. The central region is left blank because its geometry is the unknown. This schematic illustrates the design problem in our study. <a class="cite" href="#ref-2">[2]</a></figcaption>
+</figure>
+
+<p>In our <i>Optics Communications</i> paper, we studied two-dimensional T-junction wavelength demultiplexers with two, four and six outputs. The 1 × 2 design measured 2.80 µm × 2.80 µm. For the version designed with a binarization cost, we reported the following numerical results. <a class="cite" href="#ref-2">[2]</a></p>
+<table>
+<caption>Table 1. Simulated performance of the 1 × 2 design, from Ref. [2].</caption>
+<thead><tr><th>Wavelength</th><th>Transmission</th><th>Crosstalk</th></tr></thead>
+<tbody><tr><td>1.31 µm</td><td>−0.30 dB</td><td>−17.80 dB</td></tr>
+<tr><td>1.55 µm</td><td>−0.54 dB</td><td>−15.29 dB</td></tr></tbody>
+</table>
+<p>Transmission describes power delivered to the intended output. At 1.31 µm, −0.30 dB corresponds to a power fraction of 10<sup>−0.30/10</sup> ≈ 0.933. Crosstalk measures leakage into an unintended channel. A more negative crosstalk value means better isolation.</p>
+<p>The same layout can address a different problem. In our earlier SPIE study, we separated <strong>spatial modes</strong>, which are distinct transverse field patterns in a waveguide. In that case the input mode determines the target port. <a class="cite" href="#ref-3">[3]</a></p>
+
+<h2>2. Formulating the inverse problem</h2>
+<p>Divide the design region into cells. Give each cell a real variable p<sub>j</sub> between 0 and 1. A simple model interpolates the relative permittivity between two materials. <a class="cite" href="#ref-1">[1]</a></p>
+<div class="eq"><span>ε<sub>r,j</sub> = ε<sub>low</sub> + p<sub>j</sub>(ε<sub>high</sub> − ε<sub>low</sub>)</span><small>(1)</small></div>
+<p>Here p<sub>j</sub> = 0 selects the lower permittivity and p<sub>j</sub> = 1 the higher one. Intermediate values help the numerical search. A two-material fabrication process ultimately requires a binary geometry.</p>
+<p>For a fixed input and angular frequency ω, a discretized frequency-domain Maxwell equation can be written as <a class="cite" href="#ref-1">[1]</a></p>
+<div class="eq"><span>A(p, ω) x = b</span><small>(2)</small></div>
+<ul>
+<li><strong>A</strong> represents the spatial derivatives, materials and boundary conditions.</li>
+<li><strong>x</strong> contains the unknown complex field samples.</li>
+<li><strong>b</strong> describes the excitation.</li>
+</ul>
+<p>For the two wavelengths in Figure 1, let T<sub>A1</sub> and T<sub>B2</sub> be the fractions of input power coupled into the desired output modes. T<sub>B1</sub> and T<sub>A2</sub> are the corresponding unwanted fractions. One illustrative loss to minimize is</p>
+<div class="eq"><span>L = (1 − T<sub>A1</sub>) + (1 − T<sub>B2</sub>)<br>+ γ(T<sub>B1</sub> + T<sub>A2</sub>)</span><small>(3)</small></div>
+<p>The weight γ ≥ 0 sets the penalty for leakage. This example uses linear power fractions. It illustrates a possible design objective for the same routing task, separate from the objective-first formulation used in Ref. [2].</p>
+
+<h2>3. Electromagnetic solvers</h2>
+<p>The solver must resolve the physical effect that determines the objective. A short pulse, a single guided mode and a periodic diffraction grating suggest different numerical representations. <a class="cite" href="#ref-1">[1]</a> <a class="cite" href="#ref-4">[4]</a></p>
+
+<h3>FDTD · Finite-difference time-domain</h3>
+<p>FDTD updates the electric and magnetic fields on a spatial grid at staggered times. A broadband pulse excites many frequencies. Fourier transforming the recorded fields gives a spectrum from one run, provided the source covers the band and the fields are recorded long enough. Long-lived resonances can make that run expensive. <a class="cite" href="#ref-1">[1]</a></p>
+
+<h3>FDFD · Finite-difference frequency-domain</h3>
+<p>FDFD assumes sinusoidal time dependence. It replaces spatial derivatives with finite differences and solves a sparse linear system like Eq. (2) at each frequency. This is convenient for a few specified wavelengths. In large 3D problems, storing and solving the system can dominate the computational cost. <a class="cite" href="#ref-1">[1]</a> <a class="cite" href="#ref-4">[4]</a></p>
+
+<h3>RCWA · Rigorous coupled-wave analysis</h3>
+<p>RCWA represents a periodic structure and its fields using spatial Fourier harmonics. It solves for coupled waves in each layer and matches the fields across interfaces. For a grating, the resulting diffraction orders directly describe where the power goes. Accuracy depends on how many harmonics are retained. <a class="cite" href="#ref-1">[1]</a> <a class="cite" href="#ref-5">[5]</a></p>
+<p><strong>For the device in Figure 1,</strong> I would start with FDFD at the two target wavelengths and use a broadband FDTD run to examine the spectrum between them. For a periodic grating I would start with RCWA. These are practical choices for this example. In every case, refine the grid or increase the harmonic count until the reported power fractions stabilize.</p>
+
+<h2>4. Convex optimization and objective-first design</h2>
+<p>A feasible set is <strong>convex</strong> if the entire line segment between any two feasible points stays in the set. A function f is convex if, for any such points u and v and any t between 0 and 1, <a class="cite" href="#ref-6">[6]</a></p>
+<div class="eq"><span>f(tu + (1 − t)v)<br>≤ t f(u) + (1 − t) f(v)</span><small>(4)</small></div>
+<p>Geometrically, the function lies on or below the straight line joining its endpoint values. When minimizing a convex function over a convex set, every local minimum is global. This guarantee applies to the problem that actually satisfies those conditions. <a class="cite" href="#ref-6">[6]</a></p>
+<p>The bounds 0 ≤ p<sub>j</sub> ≤ 1 are convex. The binary choice p<sub>j</sub> ∈ {0, 1} is not, because the midpoint 0.5 is excluded. Even with continuous variables, the wave equation contains products of the unknown material and field. Jointly optimizing both is generally nonconvex. <a class="cite" href="#ref-7">[7]</a></p>
+<p><strong>Objective-first design</strong> exploits a useful property of these products. For a fixed frequency, an affine material model and linear target-field constraints Cx = d, consider the residual problem <a class="cite" href="#ref-7">[7]</a></p>
+<div class="eq"><span>min<sub>p,x</sub> ‖A(p)x − b‖²<sub>2</sub><br>Cx = d, &nbsp; 0 ≤ p ≤ 1</span><small>(5)</small></div>
+<p>C extracts selected field amplitudes and d contains their target values. The residual measures how far the proposed fields are from satisfying Maxwell’s equations.</p>
+<ol>
+<li><strong>Fix the material.</strong> Find a field that satisfies the target amplitudes and minimizes the residual.</li>
+<li><strong>Fix the field.</strong> Update the material within its bounds to reduce the residual.</li>
+</ol>
+<p>Each step is a convex least-squares problem under the assumptions above. Alternating the steps carries no guarantee of a global solution. The final geometry must be simulated again with the physical source, especially after binarization. <a class="cite" href="#ref-2">[2]</a> <a class="cite" href="#ref-7">[7]</a></p>
+
+<h2>5. Adjoint optimization</h2>
+<p>An alternative is to solve the field equation at each design and ask how the loss changes when a single cell changes. Repeating a forward simulation for each of thousands of cells is costly. The adjoint method computes all of these derivatives using a shared auxiliary field. <a class="cite" href="#ref-8">[8]</a></p>
+<p>For clarity, take one frequency, a fixed source b and a real loss L that depends on p only through x. Define the field sensitivity g by dL = 2 Re(g<sup>H</sup> dx), where H denotes the conjugate transpose. Differentiating Eq. (2) gives A dx = −(dA)x. Introduce the adjoint field λ by solving</p>
+<div class="eq"><span>A<sup>H</sup> λ = g</span><small>(6)</small></div>
+<p>Substituting g<sup>H</sup> = λ<sup>H</sup>A into dL eliminates dx. For each real design variable, the result is <a class="cite" href="#ref-4">[4]</a> <a class="cite" href="#ref-8">[8]</a></p>
+<div class="eq"><span><span class="frac"><span>∂L</span><span>∂p<sub>j</sub></span></span> = −2 Re (λ<sup>H</sup> <span class="frac"><span>∂A</span><span>∂p<sub>j</sub></span></span> x)</span><small>(7)</small></div>
+<p>One forward solve and one adjoint solve now supply the gradient for one scalar objective and one excitation at one frequency. The two independent frequencies in Eq. (3) would typically require two forward and two adjoint solves in FDFD. An optimizer uses the resulting gradient to update the geometry. For example, a gradient descent step subtracts a small multiple of the gradient from p. Clipping the updated values to [0, 1] enforces the bounds in Eq. (1). The step size controls how far the design moves.</p>
+
+<h2>6. Checking an adjoint gradient</h2>
+<p>Before optimizing a large device, it helps to check one derivative. The following two-variable example isolates the algebra of Eqs. (6) and (7). It uses a real, dimensionless system created for this article. It does not simulate the demultiplexer in Figure 1.</p>
+<div class="eq"><span>x₁ − p x₂ = 1<br>p x₁ + x₂ = 0<br>L = 1 − 4x₂²</span><small>(8)</small></div>
+<p>Here p is a coupling parameter. The forward solution gives x₂ = −p/(1 + p²). For this loss, g = (0, −4x₂)<sup>T</sup>. The interactive example solves the transposed system for λ and compares Eq. (7) with a centered finite difference using h = 0.001.</p>
+<div class="eq"><span>L′(p) ≈ <span class="frac"><span>L(p + h) − L(p − h)</span><span>2h</span></span></span><small>(9)</small></div>
+<figure class="check">
+<figcaption><strong>Figure 2.</strong> Loss and local slope in the two-variable model. Move p through the minimum at p = 1.</figcaption>
+<svg viewBox="0 0 500 280" width="100%" role="img" aria-label="Loss curve for coupling between zero and two, with a movable tangent at the selected coupling.">
+<defs><clipPath id="bounds"><rect x="50" y="16" width="420" height="220"/></clipPath></defs>
+<path stroke="var(--rule)" fill="none" d="M50 26H470M50 126H470M260 26V226"/>
+<path stroke="currentColor" fill="none" d="M50 16V226H470"/>
+<g font-size="15" text-anchor="middle" fill="currentColor"><text x="32" y="31">1</text><text x="28" y="131">0.5</text><text x="32" y="231">0</text><text x="50" y="248">0</text><text x="155" y="248">0.5</text><text x="260" y="248">1</text><text x="365" y="248">1.5</text><text x="470" y="248">2</text><text x="260" y="272">Coupling p</text><text x="90" y="18">Loss L</text></g>
+<g clip-path="url(#bounds)"><path id="curve" stroke="var(--accent)" stroke-width="3" fill="none"/><path id="slope" stroke="currentColor" stroke-dasharray="6 4" stroke-width="2"/><circle id="sample" r="6" stroke="var(--bg)" stroke-width="2" fill="var(--accent)"/></g>
+</svg>
+<label for="coupling">Coupling p <b id="selected">0.60</b></label>
+<input type="range" min="0" max="2" value="0.6" step="0.01" id="coupling">
+<output id="gradients" for="coupling"></output>
+<small>The dashed line is tangent to the loss curve. A negative slope means increasing p slightly reduces the loss. A positive slope favors a smaller p.</small>
+</figure>
+<script>
+(() => {
+  const el = id => document.getElementById(id)
+  function loss(p) {
+    const x2 = -p / (1 + p*p)
+    return 1 - 4*x2*x2
+  }
+  function point(p, value) {
+    return (50 + 210*p) + ' ' + (226 - 200*value)
+  }
+  let path = ''
+  for (let i = 0; i <= 400; i++) {
+    const p = i / 200
+    path += (i ? 'L' : 'M') + point(p, loss(p))
+  }
+  el('curve').setAttribute('d',path)
+  function update() {
+    const p = Number(el('coupling').value), h = 0.001
+    const x1 = 1 / (1 + p*p), x2 = -p*x1
+    const lambda2 = -4*x2 / (1 + p*p), lambda1 = -p*lambda2
+    const gradient = -2 * (-lambda1*x2 + lambda2*x1)
+    const finite = (loss(p+h) - loss(p-h)) / (2*h)
+    const value = loss(p)
+    el('sample').setAttribute('cx',50+210*p)
+    el('sample').setAttribute('cy',226-200*value)
+    el('slope').setAttribute('d','M'+point(p-0.38,value-0.38*gradient)+'L'+point(p+0.38,value+0.38*gradient))
+    el('selected').textContent = p.toFixed(2)
+    el('gradients').textContent = 'Loss  ' + value.toFixed(6) + '\nAdjoint  ' + gradient.toFixed(6) + '\nFinite difference  ' + finite.toFixed(6)
+  }
+  el('coupling').addEventListener('input',update)
+  update()
+})()
+</script>
+<p>At p = 1, the adjoint derivative is zero. The finite difference may still show a small residual because it samples two points a finite distance apart. In a Maxwell simulation, repeat this comparison for several step sizes and check that the result is stable under numerical refinement.</p>
+
+<h2>7. Validating the final design</h2>
+<p>For the wavelength demultiplexer, three checks connect a numerical optimum to the original specification. <a class="cite" href="#ref-1">[1]</a> <a class="cite" href="#ref-2">[2]</a></p>
+<ul>
+<li><strong>Geometry.</strong> Recompute performance after converting intermediate values to the two physical materials. Check the smallest gaps and linewidths against fabrication limits. Fabrication constraints can also be incorporated directly into the optimization. <a class="cite" href="#ref-9">[9]</a></li>
+<li><strong>Spectrum.</strong> Inspect both output ports across the operating bands. Two values at the design wavelengths cannot establish usable bandwidth.</li>
+<li><strong>Robustness.</strong> Repeat the simulation with finer discretization and with plausible changes in linewidth or thickness. Report numerical convergence separately from sensitivity to fabrication.</li>
+</ul>
+<p>The final test is the response of the geometry that can actually be built. For a demultiplexer, that means reporting both how much light reaches the intended port and how much leaks into the other one.</p>
+
+<h2>References</h2>
+<ol class="refs">
+<li id="ref-1">C. Kang et al. (2024). <a href="https://doi.org/10.1515/nanoph-2024-0127">Large-scale photonic inverse design: computational challenges and breakthroughs</a>. <i>Nanophotonics</i>, 13, 3765–3792. See Table 2 and Section 4.2.</li>
+<li id="ref-2">Y. A. Yilmaz, A. M. Alpkilic, A. Yeltik and H. Kurt (2020). <a href="https://doi.org/10.1016/j.optcom.2019.124522">Inverse design of efficient and compact 1 × N wavelength demultiplexer</a>. <i>Optics Communications</i>, 454, 124522.</li>
+<li id="ref-3">A. M. Alpkılıç, Y. A. Yılmaz and H. Kurt (2019). <a href="https://doi.org/10.1117/12.2527590">Parametric study of multi-outputs T-junction spatial mode demultiplexers design with an objective-first algorithm</a>. <i>Proceedings of SPIE</i>, 11089, Nanoengineering XVI.</li>
+<li id="ref-4">S. Hooten et al. (2025). <a href="https://doi.org/10.1002/lpor.202301199">Automatic Differentiation Accelerated Shape Optimization Approaches to Photonic Inverse Design in FDFD/FDTD</a>. <i>Laser &amp; Photonics Reviews</i>, 19, 2301199.</li>
+<li id="ref-5">M. G. Moharam and T. K. Gaylord (1981). <a href="https://doi.org/10.1364/JOSA.71.000811">Rigorous coupled-wave analysis of planar-grating diffraction</a>. <i>Journal of the Optical Society of America</i>, 71, 811–818.</li>
+<li id="ref-6">H. Lebret and S. Boyd (1997). <a href="https://doi.org/10.1109/78.558465">Antenna array pattern synthesis via convex optimization</a>. <i>IEEE Transactions on Signal Processing</i>, 45, 526–532. See the definitions of convexity.</li>
+<li id="ref-7">J. Lu and J. Vučković (2012). <a href="https://doi.org/10.1364/OE.20.007221">Objective-first design of high-efficiency, small-footprint couplers between arbitrary nanophotonic waveguide modes</a>. <i>Optics Express</i>, 20, 7221–7236. See also their <a href="https://arxiv.org/abs/1207.2499">mathematical treatment</a>, Sections 1.2.5–1.2.6.</li>
+<li id="ref-8">C. M. Lalau-Keraly, S. Bhargava, O. D. Miller and E. Yablonovitch (2013). <a href="https://doi.org/10.1364/OE.21.021693">Adjoint shape optimization applied to electromagnetic design</a>. <i>Optics Express</i>, 21, 21693–21701.</li>
+<li id="ref-9">A. Y. Piggott, J. Petykiewicz, L. Su and J. Vučković (2017). <a href="https://doi.org/10.1038/s41598-017-01939-2">Fabrication-constrained nanophotonic inverse design</a>. <i>Scientific Reports</i>, 7, 1786.</li>
+</ol>
+</div>

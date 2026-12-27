@@ -32,3 +32,14 @@
 .pc #bands small{display:block;font:14px/1.5 system-ui}
 @media(max-width:550px){.pc .eq{font-size:clamp(15px,4.4vw,20px);padding:13px 6px}.pc .eq small{font-size:12px}}
 .pc #bands output{white-space:pre-line}
+.inverse table{width:100%;border-collapse:collapse;margin:20px 0;font-variant-numeric:tabular-nums}
+.inverse caption{text-align:left;font-size:15px;color:var(--soft);margin-bottom:10px}
+.inverse :is(th,td){border-bottom:1px solid var(--rule);padding:10px 6px;text-align:right}
+.inverse th{color:var(--accent);background:var(--wash)}
+.inverse :is(th,td):first-child{text-align:left}
+.inverse h3{margin:26px 0 0;font-size:19px}
+.inverse #coupling{width:100%;padding:0;accent-color:var(--accent);margin:16px 0}
+.inverse #selected{float:right}
+.inverse .check output{white-space:pre-line;font-size:15px;line-height:1.65;margin-bottom:12px}
+.inverse .check small{font:14px/1.5 system-ui;display:block}
+@media(max-width:540px){.inverse table{font-size:clamp(12px,3.45vw,16px)}.inverse :is(th,td){padding:8px 2px}.inverse .check output{font-size:13px}}
