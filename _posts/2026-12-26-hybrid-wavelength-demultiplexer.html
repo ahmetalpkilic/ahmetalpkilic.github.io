@@ -1,0 +1,101 @@
+---
+layout: post
+date: 2026-12-26 23:52:04 -0800
+permalink: /journal/hybrid-wavelength-demultiplexer/
+title: "Objective-First Design and Adjoint Refinement of a 1 × 2 Wavelength Demultiplexer"
+topic: "Optics & Photonics"
+excerpt: "Which parts of an objective-first solution should we keep? Follow one layout through ten objective-first updates and twelve adjoint steps."
+---
+
+<div class="paper pc inverse of hybrid">
+<div class="byline">Ahmet Mesut Alpkilic <span>Nanophotonics · 8 min read</span></div>
+<p class="lead">After ten objective-first updates, the constrained field sends exactly the requested amplitude to the lower port. Yet when we simulate the same structure at 1.31 µm, the upper port still gives a slightly stronger signal. Where does the discrepancy come from?</p>
+<p>The constrained field can satisfy the port targets while leaving a small residual in Maxwell’s equations. We will keep the material distribution, solve again for the fields it actually supports, and use those fields to improve the routing.</p>
+<p>Our <a href="https://doi.org/10.1016/j.optcom.2019.124522">2020 study</a> supplies the T-junction geometry and port assignment. Piggott and colleagues used objective-first initialization followed by adjoint refinement in a different 1,300/1,550 nm device. Here we work through a new continuous 2D example at 1,310/1,550 nm. The calculations below are separate from both published devices. <a class="cite" href="#ref-1">[1]</a> <a class="cite" href="#ref-3">[3]</a></p>
+
+<h2>1. Define what we will measure</h2>
+<p>Both inputs enter through P₀ on the left, one wavelength at a time. Channel 1 should turn down toward P₁ at 1.31 µm. Channel 2 should turn up toward P₂ at 1.55 µm. The two channels share 5,776 real design variables, one inverse relative permittivity pⱼ per 37 nm cell. We start with silicon throughout the 76 × 76 square. <a class="cite" href="#ref-1">[1, Fig. 2]</a></p>
+<div class="eq"><span>pⱼ = 1/εᵣⱼ, &nbsp; 1/12.25 ≤ pⱼ ≤ 1<br>Aᵢ(p) hᵢ = bᵢ, &nbsp; zᵢ = F hᵢ</span><small>(1)</small></div>
+<p>We reuse the <a href="/journal/adjoint-wavelength-demultiplexer/">previous finite-difference model</a>. Aᵢ is the discretized wave operator, bᵢ is a fixed excitation, and hᵢ contains the complex magnetic field H<sub>z</sub>. The rows of F sample Gaussian profiles at P₁ and P₂, in that order. Write Dᵢ for the squared overlap at the desired output and Xᵢ for the other output.</p>
+<div class="eq"><span>Dᵢ = |(zᵢ)ᵢ|²<br>Xᵢ = |(zᵢ)₃₋ᵢ|²</span><small>(2)</small></div>
+<p>These are dimensionless probe readings. They can exceed one because we have not normalized the probes to the incident modal power. Throughout the article, a desired reading of one is a numerical target. It does not imply 100% transmission.</p>
+
+<h2>2. Construct fields that meet the targets</h2>
+<p>In the <a href="/journal/objective-first-wavelength-demultiplexer/">objective-first formulation</a>, impose complex targets t₁ = (1, 0)ᵀ and t₂ = (0, 1)ᵀ. This choice also fixes the phase of the desired output. At fixed p, find the smallest extra source rᵢ that would make the target possible. <a class="cite" href="#ref-6">[6]</a></p>
+<div class="eq"><span>min ‖rᵢ‖₂² &nbsp; subject to<br>Aᵢ h̃ᵢ = bᵢ + rᵢ, &nbsp; F h̃ᵢ = tᵢ</span><small>(3)</small></div>
+<p>Subtract Eq. (1) from Eq. (3). The field correction is Aᵢ⁻¹rᵢ. Sampling it at the two outputs turns the field constraint into just two complex equations.</p>
+<div class="eq"><span>Kᵢ = F Aᵢ⁻¹<br>Kᵢ rᵢ = tᵢ − zᵢ</span><small>(4)</small></div>
+<p>For independent probe rows, the minimum-norm solution lies in the range of Kᵢ<sup>†</sup>. Set rᵢ = Kᵢ<sup>†</sup>uᵢ and solve the resulting 2 × 2 system for uᵢ. The dagger denotes conjugate transpose.</p>
+<div class="eq"><span>(Kᵢ Kᵢ<sup>†</sup>) uᵢ = tᵢ − zᵢ<br>rᵢ = Kᵢ<sup>†</sup>uᵢ, &nbsp; h̃ᵢ = hᵢ + Aᵢ⁻¹rᵢ</span><small>(5)</small></div>
+<p>The large inverse is never formed. Two transposed solves give the rows of Kᵢ. Equation (4) also explains the opening puzzle. A small residual can produce a large port error when the operator Kᵢ strongly amplifies that residual.</p>
+
+<h2>3. Update one layout for both wavelengths</h2>
+<p>Freeze the constrained fields h̃ᵢ. In this H<sub>z</sub> formulation Aᵢ is affine in inverse permittivity. For a proposed material change d, the new residual is therefore exactly rᵢ + Bᵢd. Column j of Bᵢ is (∂Aᵢ/∂pⱼ)h̃ᵢ. Stack the two channels vertically to form r and B.</p>
+<div class="eq"><span>min<sub>d</sub> ‖r + Bd‖₂²<br>1/12.25 ≤ p + d ≤ 1</span><small>(6)</small></div>
+<p>Start from d = 0. The real gradient is 2 Re {B<sup>†</sup>(r + Bd)}. Take 30 projected descent steps on this quadratic, update p ← p + d, then reconstruct both fields using Eq. (5). Each outer update uses a single shared layout. <a class="cite" href="#ref-6">[6]</a></p>
+<p>After ten outer updates, the sum of squared residuals falls from 1.4412 × 10⁻⁴ to 1.1254 × 10⁻⁴. We switch at ten to make the experiment reproducible. This fixed count has no special convergence significance.</p>
+
+<h2>4. Recompute the physical fields</h2>
+<p>Pass only p to the next stage. Remove the auxiliary sources and solve Eq. (1) again. Using h̃ᵢ to score the design would give perfect readings at every iteration, even for the initial square.</p>
+<table><caption>Table 1. Probe readings from fresh forward solves after ten objective-first updates.</caption>
+<thead><tr><th>Input</th><th>Desired D</th><th>Leakage X</th></tr></thead>
+<tbody><tr><td>1.31 µm</td><td>0.54701</td><td>0.57196</td></tr><tr><td>1.55 µm</td><td>0.58601</td><td>0.81247</td></tr></tbody></table>
+<p>Both channels still favor the wrong port. At 1.31 µm the unwanted reading fell from 1.01245 to 0.57196, but the desired reading also fell, from 0.73140 to 0.54701. We now need a loss that explicitly accounts for both effects.</p>
+
+<h2>5. Differentiate the measured error</h2>
+<p>The previous adjoint example rewarded any increase in Dᵢ. Here we want a specific reading at each desired output. Squaring its deviation from one prevents an oversized response in one channel from compensating for a weak response in the other. We also release the output phase constraint.</p>
+<div class="eq"><span>L = ∑ᵢ [(Dᵢ − 1)² + Xᵢ]</span><small>(7)</small></div>
+<p>For the desired amplitude a, d|a|² = 2 Re {a* da}. Applying the chain rule to (|a|² − 1)² gives a weight of 2(Dᵢ − 1). The leakage term has weight one. Place these weights in a diagonal matrix Mᵢ in port order.</p>
+<div class="eq"><span>M₁ = diag(2(D₁ − 1), 1)<br>M₂ = diag(1, 2(D₂ − 1))</span><small>(8)</small></div>
+<p>For example, Table 1 gives M₁ ≈ diag(−0.906, 1). The desired amplitude and the leakage amplitude enter the adjoint source with opposite signs. Their complex phases still matter. Solve one adjoint system per channel. <a class="cite" href="#ref-2">[2, Appendix C]</a> <a class="cite" href="#ref-4">[4]</a></p>
+<div class="eq"><span>Aᵢ<sup>†</sup> λᵢ = F<sup>†</sup>Mᵢ zᵢ</span><small>(9)</small></div>
+<p>With the source fixed, Aᵢ dhᵢ = −(dAᵢ)hᵢ. Substitute this into dL = 2 Re ∑ᵢ λᵢ<sup>†</sup>Aᵢ dhᵢ and collect the coefficient of dpⱼ.</p>
+<div class="eq"><span>gⱼ = −2 Re ∑ᵢ λᵢ<sup>†</sup> (∂Aᵢ/∂pⱼ) hᵢ</span><small>(10)</small></div>
+<p>Compare Eq. (10) with the material step in Eq. (6). Both use the same derivative of the wave operator. The first stage pairs a constrained field with a residual. The second pairs a forward field with an adjoint field driven by measured port errors.</p>
+
+<h2>6. Accept a step only after a new simulation</h2>
+<p>Start with α = 0.001 / ‖g‖∞. This limits the largest proposed cell change to 0.001. Clip the trial material to its bounds, solve both forward problems again and halve α until the predicted descent is supported by the new loss.</p>
+<div class="eq"><span>q = clip(p − αg, 1/12.25, 1)<br>L(q) ≤ L(p) + 10⁻⁴ gᵀ(q − p)</span><small>(11)</small></div>
+<p>The first accepted update lowers L from 1.76100 to 1.27934. At 1.31 µm the desired reading rises to 0.63157 while leakage falls to 0.37083. At 1.55 µm the corresponding readings become 0.80760 and 0.73575. Both channels now favor their intended outputs.</p>
+
+<figure id="evolution">
+<figcaption><strong>Figure 1.</strong> Follow the same square through 22 updates. The map shows the change in inverse permittivity from solid silicon on a fixed, expanded scale. The curves track Eq. (7) on a logarithmic axis. Select a step to inspect its forward solution.</figcaption>
+<div class="controls"><button data-step="0">Start</button><button data-step="10">Objective-first</button><button data-step="11">First adjoint step</button><button data-step="22">Final</button></div>
+<output id="stage"></output>
+<input type="range" min="0" max="22" value="10" id="iteration" aria-label="Total material updates">
+<div class="panels"><div><canvas width="76" height="76" id="layoutMap" aria-label="Inverse permittivity change, top port P2 and bottom port P1"></canvas>
+<div class="ramp"></div><div class="ticks"><span>0</span><span>Δp</span><span>0.009</span></div></div>
+<div><svg viewBox="0 0 300 200" id="plot" role="img" aria-label="Loss by total updates for hybrid and adjoint-only runs"></svg>
+<div class="legend">● Hybrid &nbsp; <span>┄ Adjoint only</span></div></div></div>
+<table><thead><tr><th>Hybrid</th><th>Desired</th><th>Leakage</th></tr></thead><tbody id="ports"></tbody></table>
+<output id="losses"></output>
+</figure>
+
+<h2>7. Did objective-first help?</h2>
+<p>After twelve adjoint updates the loss has fallen by 99.31% relative to the objective-first layout. Most remaining error comes from the upper channel leaking into P₁ at 1.55 µm. To isolate the contribution of initialization, I repeated the adjoint search from solid silicon using the same loss, bounds and step rule.</p>
+<table><caption>Table 2. Changing the comparison budget changes the conclusion.</caption>
+<thead><tr><th>Updates</th><th>Loss L</th></tr></thead>
+<tbody><tr><td>10 objective-first</td><td>1.76100</td></tr><tr><td>12 adjoint only</td><td>0.04910</td></tr><tr><td>10 objective-first + 12 adjoint</td><td>0.01216</td></tr><tr><td>22 adjoint only</td><td>0.000160</td></tr></tbody></table>
+<p><strong>Equal adjoint steps.</strong> Starting with the objective-first layout gives about one quarter of the loss after twelve adjoint steps. It also costs ten preliminary updates.</p>
+<p><strong>Equal total updates.</strong> Spending all 22 updates on adjoint descent gives the lower loss in this example. An objective-first update involves extra linear solves and an inner material optimization. A line search can require several trials. Equal update counts therefore do not establish equal computational cost.</p>
+
+<h2>8. What survives binarization?</h2>
+<p>The final hybrid layout has a maximum p of only 0.09009. The silicon–air midpoint in p is about 0.54082. Rounding at that midpoint turns <strong>every one of the 5,776 cells back into silicon</strong>. The loss returns to 2.18308. The fine variations visible in Figure 1 are enough to steer the simulated fields, yet none survive this threshold.</p>
+<p>For a binary device, I would introduce a minimum length scale and progressively sharpen the material projection while continuing to solve for both wavelengths. I would then re-evaluate the binary layout with power-normalized modes, a three-dimensional slab model and wavelength sweeps around each channel. A useful comparison would give the direct and hybrid searches the same simulation budget and fabrication constraints. <a class="cite" href="#ref-3">[3]</a> <a class="cite" href="#ref-5">[5]</a></p>
+
+<details class="derivation"><summary>Reproduce the calculation</summary>
+<p>Run <code>python3 hybrid.py</code> with NumPy and SciPy installed. The script writes <code>hybrid.json</code> with the full material maps, forward readings and loss history. Figure 1 uses eight-bit shading for the maps and full precision for the computed metrics.</p>
+<p>The 156 × 156 grid has 17-cell waveguides, a 40-cell margin and a 22-cell cubic absorbing layer. G takes edge differences, W averages adjacent cell values and η is the absorption profile. The discrete operator is Gᵀ diag(Wp)G − (k₀Δ)²I − i diag(η), with p extended by the fixed exterior. The Gaussian excitation and probes have a width parameter of five cells. The objective-first field step uses Eq. (5), followed by projected least squares. This implementation differs from the ADMM solver used in Ref. [3].</p>
+<a id="get-code" href="/assets/hybrid/hybrid.py" download="hybrid.py">Download the Python calculation</a>
+</details>
+<h2>References</h2>
+<ol class="refs">
+<li id="ref-1">Y. A. Yilmaz, A. M. Alpkilic, A. Yeltik and H. Kurt (2020). <a href="https://doi.org/10.1016/j.optcom.2019.124522">Inverse design of efficient and compact 1 × N wavelength demultiplexer</a>. <i>Optics Communications</i>, 454, 124522. See §§2–3 and Fig. 2.</li>
+<li id="ref-2">L. Su et al. (2020). <a href="https://doi.org/10.1063/1.5131263">Nanophotonic inverse design with SPINS: Software architecture and practical considerations</a>. <i>Applied Physics Reviews</i>, 7, 011407. See Appendix C for differentiation of complex fields.</li>
+<li id="ref-3">A. Y. Piggott et al. (2015). <a href="https://doi.org/10.1038/nphoton.2015.69">Inverse design and demonstration of a compact and broadband on-chip wavelength demultiplexer</a>. <i>Nature Photonics</i>, 9, 374–377. See also the <a href="https://arxiv.org/abs/1504.00095">open manuscript</a>, p. 4.</li>
+<li id="ref-4">C. M. Lalau-Keraly, S. Bhargava, O. D. Miller and E. Yablonovitch (2013). <a href="https://doi.org/10.1364/OE.21.021693">Adjoint shape optimization applied to electromagnetic design</a>. <i>Optics Express</i>, 21, 21693–21701.</li>
+<li id="ref-5">A. Y. Piggott, J. Petykiewicz, L. Su and J. Vučković (2017). <a href="https://doi.org/10.1038/s41598-017-01939-2">Fabrication-constrained nanophotonic inverse design</a>. <i>Scientific Reports</i>, 7, 1786.</li>
+<li id="ref-6">J. Lu and J. Vučković (2012). <a href="https://doi.org/10.1364/OE.20.007221">Objective-first design of high-efficiency, small-footprint couplers between arbitrary nanophotonic waveguide modes</a>. <i>Optics Express</i>, 20, 7221–7236.</li>
+</ol>
+<script src="/assets/hybrid/explore.js"></script>
+</div>

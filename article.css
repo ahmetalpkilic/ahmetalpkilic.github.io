@@ -63,3 +63,14 @@
 .adj .compare :is(th,td){vertical-align:top;text-align:left;padding:12px 8px;overflow-wrap:anywhere}
 .adj .compare :first-child:is(th,td){width:20%}
 @media(max-width:570px){.adj .compare thead{display:none}.adj .compare :is(td,tr){display:block}.adj .compare td:first-child{width:auto;background:var(--wash);font-weight:bold}.adj .compare td:nth-child(2):before{content:'Objective-first · ';color:var(--accent)}.adj .compare td:nth-child(3):before{content:'Adjoint · ';color:var(--accent)}.adj .eq{font-size:clamp(13px,3.8vw,18px)}}
+.hybrid #evolution output{display:block;text-align:center;font:14px/1.7 monospace;white-space:pre-line}
+.hybrid #iteration{display:block;width:100%;margin:16px auto;accent-color:var(--accent)}
+.hybrid .panels{display:grid;grid-template-columns:2fr 3fr;gap:18px;align-items:center}
+.hybrid #layoutMap,.hybrid #plot{width:100%;display:block}
+.hybrid #layoutMap{image-rendering:pixelated}
+.hybrid .ramp{margin-top:6px;height:6px;background:linear-gradient(90deg,#111c38,#1da6a4,#ffdd8a)}
+.hybrid .ticks{display:flex;justify-content:space-between;font-size:12px}
+.hybrid .legend{font-size:13px;color:var(--accent);text-align:center}
+.hybrid .legend span{color:var(--ink)}
+.hybrid #evolution button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+@media(max-width:580px){.hybrid .panels{display:block}.hybrid .panels>div:first-child{max-width:210px;margin:0 auto 12px}}
