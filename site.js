@@ -79,91 +79,119 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 })
 
-// Apply radial barrel distortion only to the background lattice.
+// Sample a travelling wave with scattered points. The leading edge gathers
+// nearby dots into a bright arc, then releases them to their resting positions.
 document.addEventListener('DOMContentLoaded', () => {
   const canvas = document.querySelector('header .grid')
-  if (!canvas) return
-  const hero = canvas.parentElement
-  const ctx = canvas.getContext('2d')
+  const ctx = canvas?.getContext('2d')
   if (!ctx) return
+  const hero = canvas.parentElement
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  let width, height, spacing, radius, color, fade
-  let x = 0, y = 0, targetX = 0, targetY = 0, strength = 0, target = 0, frame = 0
-
-  function draw() {
-    ctx.clearRect(0, 0, width, height)
-    ctx.strokeStyle = color
-    ctx.beginPath()
-    // Extend the source grid beyond the edges to avoid clipping curved lines.
-    const pad = spacing * 2
-    function line(vertical, offset) {
-      const length = vertical ? height : width
-      for (let t = -pad; t <= length + pad; t += 4) {
-        const u = vertical ? offset : t
-        const v = vertical ? t : offset
-        const dx = u - x, dy = v - y
-        const f = Math.max(0, 1 - (dx * dx + dy * dy) / (radius * radius))
-        const warp = strength * 0.82 * f * f * f
-        const a = u + dx * warp, b = v + dy * warp
-        if (t === -pad) ctx.moveTo(a, b)
-        else ctx.lineTo(a, b)
-      }
-    }
-    for (let i = -pad; i <= width + pad; i += spacing) line(true, i + 0.5)
-    for (let i = -pad; i <= height + pad; i += spacing) line(false, i + 0.5)
-    ctx.stroke()
-    ctx.globalCompositeOperation = 'destination-in'
-    ctx.fillStyle = fade
-    ctx.fillRect(0, 0, width, height)
-    ctx.globalCompositeOperation = 'source-over'
-  }
+  const dots = [], pulses = []
+  let width, height, speed, frame, visible = false, time = 0, last = 0
+  let pointer = null, lastPulse = -1, dark
 
   function resize() {
     width = canvas.clientWidth
     height = canvas.clientHeight
-    const scale = Math.min(2, window.devicePixelRatio || 1)
+    const scale = Math.min(devicePixelRatio, 2)
     canvas.width = Math.round(width * scale)
     canvas.height = Math.round(height * scale)
     ctx.setTransform(scale, 0, 0, scale, 0, 0)
-    spacing = width < 600 ? 28 : 38
-    radius = Math.min(215, width * 0.4)
-    color = getComputedStyle(hero).getPropertyValue('--rule').trim()
-    fade = ctx.createLinearGradient(0, 0, width, 0)
-    fade.addColorStop(0, '#0001')
-    fade.addColorStop(0.45, '#0003')
-    fade.addColorStop(1, '#000c')
-    draw()
+    let seed = 73
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
+    speed = Math.max(135, width * 0.24)
+    const spacing = width < 600 ? 13 : 15
+    dots.length = pulses.length = 0
+    for (let j = 0; j < height + spacing; j += spacing) {
+      for (let i = 0; i < width + spacing; i += spacing) {
+        const x = i + (random() - 0.5) * spacing
+        const y = j + (random() - 0.5) * spacing
+        const edge = Math.max(0, Math.min(1, y / 38, (height - y) / 38, x / 40, (width - x) / 40))
+        const mask = Math.min(1, Math.max(0, (x / width - 0.43) * 4.2))
+        dots.push({x, y, size: 0.7 + random() * 0.85, brightness: 0.07 + random() * 0.24,
+          fade: edge * (width < 700 ? 0.24 : 0.10 + 0.90 * mask)})
+      }
+    }
+    pointer = null
+    lastPulse = -1
+    update()
   }
 
-  function animate() {
+  function draw() {
+    ctx.clearRect(0, 0, width, height)
+    const origin = width < 700 ? 0 : width * 0.28
+    const period = Math.max(134, width * 0.205)
+    const travel = reduced.matches ? width * 0.86 : time * speed
+    ctx.fillStyle = dark ? '#e5fff3' : '#144a46'
+    for (const dot of dots) {
+      let x = dot.x, y = dot.y
+      const dx = x - origin, dy = y - height * 0.5
+      const distance = Math.sqrt(dx * dx + dy * dy) || 1
+      const phase = (distance - travel) / period
+      const offset = (phase - Math.round(phase)) * period
+      const envelope = Math.max(0, Math.min(1, (travel - distance + 45) / 90))
+      const band = Math.exp(-offset * offset / 1150) * envelope
+      const drift = -offset * band * 0.92
+      x += dx / distance * drift
+      y += dy / distance * drift
+      let light = band * band
+      for (const pulse of pulses) {
+        const px = dot.x - pulse.x, py = dot.y - pulse.y
+        const r = Math.sqrt(px * px + py * py) || 1
+        const delta = r - (time - pulse.start) * 250
+        if (Math.abs(delta) > 85) continue
+        const wave = Math.exp(-delta * delta / 1300) * Math.max(0, 1 - r / 460)
+        x += px / r * (9 - delta) * wave
+        y += py / r * (9 - delta) * wave
+        light += wave
+      }
+      ctx.globalAlpha = Math.min(1, (dot.brightness + light * 0.86) * dot.fade)
+      ctx.beginPath()
+      ctx.arc(x, y, dot.size + Math.min(1, light) * 0.66, 0, 2 * Math.PI)
+      ctx.fill()
+    }
+  }
+
+  function tick(now) {
     frame = 0
-    x += (targetX - x) * 0.32
-    y += (targetY - y) * 0.32
-    strength += (target - strength) * 0.18
-    if (Math.abs(strength - target) < 0.002) strength = target
+    if (now - last >= 1000 / 36) {
+      time += Math.min(0.05, (now - last) / 1000)
+      last = now
+      while (pulses.length && time - pulses[0].start > 2.2) pulses.shift()
+      if (pointer && time - lastPulse > 0.36) {
+        pulses.push({...pointer, start: time})
+        lastPulse = time
+      }
+      draw()
+    }
+    frame = requestAnimationFrame(tick)
+  }
+
+  function update() {
+    dark = document.documentElement.dataset.theme === 'dark'
+    cancelAnimationFrame(frame)
+    if (reduced.matches) pulses.length = 0
     draw()
-    if (strength !== target || (target && Math.hypot(targetX - x, targetY - y) > 0.1)) schedule()
-  }
-  function schedule() {
-    if (!frame) frame = requestAnimationFrame(animate)
-  }
-  function reset() {
-    target = 0
-    schedule()
+    if (visible && !document.hidden && !reduced.matches) {
+      last = performance.now()
+      frame = requestAnimationFrame(tick)
+    }
   }
   hero.addEventListener('pointermove', event => {
-    if (reduced.matches || event.pointerType === 'touch') return
+    if (event.pointerType === 'touch' || reduced.matches) return
     const rect = canvas.getBoundingClientRect()
-    targetX = event.clientX - rect.left
-    targetY = event.clientY - rect.top
-    if (!strength) { x = targetX; y = targetY }
-    target = 1
-    schedule()
+    pointer = {x: event.clientX - rect.left, y: event.clientY - rect.top}
   })
-  hero.addEventListener('pointerleave', reset)
-  window.addEventListener('blur', reset)
-  reduced.addEventListener('change', reset)
+  hero.addEventListener('pointerleave', () => { pointer = null })
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    if (!visible) pointer = null
+    update()
+  }).observe(hero)
   new ResizeObserver(resize).observe(hero)
-  new MutationObserver(resize).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']})
+  new MutationObserver(update).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']})
+  reduced.addEventListener('change', update)
+  document.addEventListener('visibilitychange', update)
   resize()
 })
