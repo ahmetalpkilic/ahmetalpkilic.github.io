@@ -9,8 +9,11 @@ Add a Markdown file in `_posts/YYYY-MM-DD-title.md` with the actual publication 
 ---
 layout: post
 title: "Your title"
+topic: "Optics & Photonics"
 ---
 ```
+
+Choose one topic per entry from `Optics & Photonics`, `Physics`, `Engineering`, `Thoughts`, `Photography & Travel` or `Books & Notes`. Entries without a topic appear under Thoughts.
 
 ## Photo album
 

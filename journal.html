@@ -1,5 +1,12 @@
 ---
 layout: null
+topics:
+  - Optics & Photonics
+  - Physics
+  - Engineering
+  - Thoughts
+  - Photography & Travel
+  - Books & Notes
 ---
 <!doctype html>
 <html lang="en">
@@ -9,7 +16,7 @@ layout: null
 <title>Journal · Ahmet Mesut Alpkilic — Optical Engineer</title>
 
 <script src="site.js?v=11"></script>
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=13">
 <body id="top">
 <nav><a target="_blank" rel="noopener noreferrer" href="index.html#experience">Experience</a><a target="_blank" rel="noopener noreferrer" href="index.html#publications">Publications</a><a target="_blank" rel="noopener noreferrer" href="index.html#projects">Projects</a><a href="#photos">Photos</a><button id="theme" aria-label="Toggle dark mode">
 <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
@@ -17,14 +24,52 @@ layout: null
 <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg>
 <span></span></button>
 </nav><main class="notebook">
-<h1>Journal</h1><p>Notes on science, travel, books and everyday life.</p>
-<section><h2>Writing</h2>
+<h1>Journal</h1><p>Notes on optics, physics, engineering and life beyond the lab.</p>
+<section id="writing">
+<h2>Writing</h2>
+<div class="topics" role="group" aria-label="Filter by category">
+<button data-topic="" aria-pressed="true">All</button>
+{% for topic in page.topics %}
+<button data-topic="{{ topic | slugify }}" aria-pressed="false">{{ topic | escape }}</button>
+{% endfor %}
+</div>
+<p id="status" role="status">{% if site.posts.size == 0 %}No entries yet.{% endif %}</p>
 {% for post in site.posts %}
-<article><small>{{ post.date | date: "%b %d, %Y" }}</small><div><a target="_blank" rel="noopener noreferrer" href="{{ post.url | relative_url }}">{{ post.title | escape }}</a>{{ post.excerpt }}</div></article>
-{% else %}
-<p>No entries yet.</p>
+<article data-topic="{{ post.topic | default: 'Thoughts' | slugify }}">
+<small>{{ post.date | date: "%b %d, %Y" }}</small>
+<div><small>{{ post.topic | default: "Thoughts" | escape }}</small>
+<h3><a target="_blank" rel="noopener noreferrer" href="{{ post.url | relative_url }}">{{ post.title | escape }}</a></h3>
+{{ post.excerpt }}</div>
+</article>
 {% endfor %}
 </section>
+<script>
+const filters = [...document.querySelectorAll('.topics button')]
+const entries = [...document.querySelectorAll('#writing article')]
+function filterEntries() {
+  const topic = new URL(location.href).searchParams.get('topic')
+  const selected = filters.find(button => button.dataset.topic === topic) || filters[0]
+  for (const button of filters) button.setAttribute('aria-pressed', button === selected)
+  let count = 0
+  for (const entry of entries) {
+    entry.hidden = !!selected.dataset.topic && entry.dataset.topic !== selected.dataset.topic
+    if (!entry.hidden) count++
+  }
+  const empty = selected.dataset.topic ? 'No entries in ' + selected.textContent + ' yet.' : 'No entries yet.'
+  document.querySelector('#status').textContent = count ? count + (count === 1 ? ' entry' : ' entries') : empty
+}
+for (const button of filters) button.addEventListener('click', () => {
+  if (button.getAttribute('aria-pressed') === 'true') return
+  const url = new URL(location.href)
+  if (button.dataset.topic) url.searchParams.set('topic', button.dataset.topic)
+  else url.searchParams.delete('topic')
+  url.hash = ''
+  history.pushState(null, '', url)
+  filterEntries()
+})
+window.addEventListener('popstate', filterEntries)
+filterEntries()
+</script>
 <section id="photos"><h2>Photo album</h2>
 <div class="gallery">
 {% assign total = 0 %}
