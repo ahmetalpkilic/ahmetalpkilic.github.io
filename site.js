@@ -79,119 +79,121 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 })
 
-// Sample a travelling wave with scattered points. The leading edge gathers
-// nearby dots into a bright arc, then releases them to their resting positions.
+// A stationary field across the home page, with ripples confined to the pointer.
 document.addEventListener('DOMContentLoaded', () => {
-  const canvas = document.querySelector('header .grid')
+  const canvas = document.querySelector('.portfolio > .grid')
   const ctx = canvas?.getContext('2d')
   if (!ctx) return
-  const hero = canvas.parentElement
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  const dots = [], pulses = []
-  let width, height, speed, frame, visible = false, time = 0, last = 0
-  let pointer = null, lastPulse = -1, dark
+  const dots = []
+  const radius = 185
+  const background = document.createElement('canvas')
+  let previous
+  function restore() {
+    if (!previous) return
+    ctx.save()
+    ctx.resetTransform()
+    ctx.globalAlpha = 1
+    ctx.clearRect(previous.x, previous.y, previous.size, previous.size)
+    ctx.drawImage(background, previous.x, previous.y, previous.size, previous.size,
+      previous.x, previous.y, previous.size, previous.size)
+    ctx.restore()
+    previous = null
+  }
+  let width, height, x, y, frame = 0, start = 0
 
+  function draw(now) {
+    restore()
+    if (now) {
+      const pad = radius + 6
+      const scale = ctx.getTransform().a
+      const left = Math.floor((x - pad) * scale)
+      const top = Math.floor((y - pad) * scale)
+      const size = Math.ceil(2 * pad * scale)
+      previous = {x:left, y:top, size}
+      ctx.save()
+      ctx.resetTransform()
+      ctx.beginPath()
+      ctx.rect(left, top, size, size)
+      ctx.clip()
+      ctx.clearRect(left, top, size, size)
+      ctx.scale(scale, scale)
+    } else {
+      ctx.clearRect(0, 0, width, height)
+    }
+    const elapsed = (now - start) / 1000
+    for (const dot of dots) {
+      let px = dot.x, py = dot.y, wave = 0
+      const dx = px - x, dy = py - y
+      if (now && (Math.abs(dx) > radius + 12 || Math.abs(dy) > radius + 12)) continue
+      const d2 = dx * dx + dy * dy
+      if (now && d2 < radius * radius) {
+        const d = Math.sqrt(d2)
+        const phase = (d - elapsed * 105) / 84
+        const offset = (phase - Math.round(phase)) * 84
+        const fade = (1 - d2 / (radius * radius)) ** 2 * Math.min(1, elapsed * 5)
+        wave = Math.exp(-offset * offset / 390) * fade
+        const shift = -offset * wave / Math.max(1, d)
+        px += dx * shift
+        py += dy * shift
+      }
+      ctx.globalAlpha = dot.alpha + wave * 0.32
+      ctx.beginPath()
+      ctx.arc(px, py, dot.size + wave * 0.45, 0, 2 * Math.PI)
+      ctx.fill()
+    }
+    if (now) ctx.restore()
+    else {
+      background.width = canvas.width
+      background.height = canvas.height
+      background.getContext('2d').drawImage(canvas, 0, 0)
+    }
+  }
+
+  function stop() {
+    cancelAnimationFrame(frame)
+    frame = 0
+    restore()
+  }
   function resize() {
+    previous = null
     width = canvas.clientWidth
     height = canvas.clientHeight
     const scale = Math.min(devicePixelRatio, 2)
     canvas.width = Math.round(width * scale)
     canvas.height = Math.round(height * scale)
     ctx.setTransform(scale, 0, 0, scale, 0, 0)
+    ctx.fillStyle = document.documentElement.dataset.theme === 'dark' ? '#d7f6ec' : '#164d48'
     let seed = 73
     const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
-    speed = Math.max(135, width * 0.24)
-    const spacing = width < 600 ? 13 : 15
-    dots.length = pulses.length = 0
-    for (let j = 0; j < height + spacing; j += spacing) {
-      for (let i = 0; i < width + spacing; i += spacing) {
-        const x = i + (random() - 0.5) * spacing
-        const y = j + (random() - 0.5) * spacing
-        const edge = Math.max(0, Math.min(1, y / 38, (height - y) / 38, x / 40, (width - x) / 40))
-        const mask = Math.min(1, Math.max(0, (x / width - 0.43) * 4.2))
-        dots.push({x, y, size: 0.7 + random() * 0.85, brightness: 0.07 + random() * 0.24,
-          fade: edge * (width < 700 ? 0.24 : 0.10 + 0.90 * mask)})
+    dots.length = 0
+    for (let j = 0; j < height; j += 16) {
+      for (let i = 0; i < width; i += 16) {
+        dots.push({x: i + random() * 16, y: j + random() * 16,
+          size: 0.65 + random() * 0.65, alpha: 0.035 + random() * 0.085})
       }
     }
-    pointer = null
-    lastPulse = -1
-    update()
+    draw(0)
   }
-
-  function draw() {
-    ctx.clearRect(0, 0, width, height)
-    const origin = width < 700 ? 0 : width * 0.28
-    const period = Math.max(134, width * 0.205)
-    const travel = reduced.matches ? width * 0.86 : time * speed
-    ctx.fillStyle = dark ? '#e5fff3' : '#144a46'
-    for (const dot of dots) {
-      let x = dot.x, y = dot.y
-      const dx = x - origin, dy = y - height * 0.5
-      const distance = Math.sqrt(dx * dx + dy * dy) || 1
-      const phase = (distance - travel) / period
-      const offset = (phase - Math.round(phase)) * period
-      const envelope = Math.max(0, Math.min(1, (travel - distance + 45) / 90))
-      const band = Math.exp(-offset * offset / 1150) * envelope
-      const drift = -offset * band * 0.92
-      x += dx / distance * drift
-      y += dy / distance * drift
-      let light = band * band
-      for (const pulse of pulses) {
-        const px = dot.x - pulse.x, py = dot.y - pulse.y
-        const r = Math.sqrt(px * px + py * py) || 1
-        const delta = r - (time - pulse.start) * 250
-        if (Math.abs(delta) > 85) continue
-        const wave = Math.exp(-delta * delta / 1300) * Math.max(0, 1 - r / 460)
-        x += px / r * (9 - delta) * wave
-        y += py / r * (9 - delta) * wave
-        light += wave
-      }
-      ctx.globalAlpha = Math.min(1, (dot.brightness + light * 0.86) * dot.fade)
-      ctx.beginPath()
-      ctx.arc(x, y, dot.size + Math.min(1, light) * 0.66, 0, 2 * Math.PI)
-      ctx.fill()
-    }
-  }
-
   function tick(now) {
-    frame = 0
-    if (now - last >= 1000 / 36) {
-      time += Math.min(0.05, (now - last) / 1000)
-      last = now
-      while (pulses.length && time - pulses[0].start > 2.2) pulses.shift()
-      if (pointer && time - lastPulse > 0.36) {
-        pulses.push({...pointer, start: time})
-        lastPulse = time
-      }
-      draw()
-    }
+    draw(now)
     frame = requestAnimationFrame(tick)
   }
-
-  function update() {
-    dark = document.documentElement.dataset.theme === 'dark'
-    cancelAnimationFrame(frame)
-    if (reduced.matches) pulses.length = 0
-    draw()
-    if (visible && !document.hidden && !reduced.matches) {
-      last = performance.now()
+  document.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' || reduced.matches) return
+    x = event.clientX
+    y = event.clientY
+    if (!frame) {
+      start = performance.now()
       frame = requestAnimationFrame(tick)
     }
-  }
-  hero.addEventListener('pointermove', event => {
-    if (event.pointerType === 'touch' || reduced.matches) return
-    const rect = canvas.getBoundingClientRect()
-    pointer = {x: event.clientX - rect.left, y: event.clientY - rect.top}
   })
-  hero.addEventListener('pointerleave', () => { pointer = null })
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting
-    if (!visible) pointer = null
-    update()
-  }).observe(hero)
-  new ResizeObserver(resize).observe(hero)
-  new MutationObserver(update).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']})
-  reduced.addEventListener('change', update)
-  document.addEventListener('visibilitychange', update)
+  document.documentElement.addEventListener('pointerleave', stop)
+  document.addEventListener('pointercancel', stop)
+  document.addEventListener('visibilitychange', stop)
+  window.addEventListener('blur', stop)
+  reduced.addEventListener('change', stop)
+  new ResizeObserver(resize).observe(canvas)
+  new MutationObserver(resize).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']})
   resize()
 })
