@@ -4,43 +4,53 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Ahmet Mesut Alpkilic, Optical Engineer. Optical metrology, computational imaging and computer vision.">
 <title>Ahmet Mesut Alpkilic — Optical Engineer</title>
-<script src="site.js?v=5"></script>
-<link rel="stylesheet" href="style.css?v=5">
+<script src="projects.js?v=6" defer></script>
+<script src="site.js?v=6"></script>
+<link rel="stylesheet" href="style.css?v=6">
 <body id="top">
-<button id="theme" aria-label="Toggle dark mode">
+<nav><a href="#experience">Experience</a><a href="#publications">Publications</a><a href="#projects">Projects</a><a href="journal.html">Journal</a><button id="theme" aria-label="Toggle dark mode">
 <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
 <path class="moon" d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/>
 <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg>
 <span></span></button>
-<header>
+</nav><header>
 <img src="https://scholar.googleusercontent.com/citations?view_op=medium_photo&amp;user=jwQHXoEAAAAJ&amp;citpid=5" width="142" height="142" alt="Ahmet Mesut Alpkilic" onerror="this.hidden=true">
 <div><h1>Ahmet Mesut Alpkilic</h1>
 <p>Optical Engineer</p>
+<div class="bio">I work on optical imaging and metrology. My research has taken me from designing photonic devices to building optical coherence tomography (OCT) systems. I also write open-source tools for camera calibration and image quality measurement.</div>
 <div class="links">
 <a href="https://www.linkedin.com/in/ahmet-mesut-alpkilic-876a4688/">LinkedIn</a>
 <a href="https://github.com/ahmetalpkilic?tab=repositories">GitHub</a>
 <a href="https://scholar.google.com/citations?user=jwQHXoEAAAAJ&amp;hl=en">Google Scholar</a>
-</div></div>
+<a href="Ahmet-Mesut-Alpkilic-CV.pdf">CV · PDF ↓</a></div></div>
 </header>
-<main>
-<div class="bio">My research interests include inverse design in photonics and optical metrology. My open-source projects focus on phase retrieval, optical calibration and image quality.</div>
-<section>
-<h2>Selected publications</h2>
+<main><section id="experience"><h2>Experience</h2><article><small>2022–2026</small><div><h3>University of Washington</h3><strong>Research Assistant</strong><p>I designed optical coherence tomography (OCT) systems and studied how tunable metalenses could change the focal depth of an imaging system.</p></div></article>
+<article><small>2021–2022</small><div><h3>AR/VR research · Redmond</h3><strong>Research and Test Engineer</strong><p>I built test systems for optical components and wrote Python tools to evaluate inertial sensor performance.</p></div></article>
+<article><small>2017–2020</small><div><h3>TOBB University of Economics and Technology</h3><strong>Research and Teaching Assistant</strong><p>I used inverse design to develop optical power splitters and wavelength demultiplexers, and supported undergraduate electrical engineering courses.</p></div></article>
+<details><summary>Earlier experience · 2014–2016</summary><article><small>2016</small><div><h3>Bilkent University</h3><strong>Undergraduate Research Assistant</strong><p>I synthesized and characterized CdSe quantum dots for electro-optic modulators.</p></div></article>
+<article><small>2014–2016</small><div><h3>Erciyes University</h3><strong>Undergraduate Research Assistant</strong><p>I led a free-space optical communication project covering modulation, filtering and error correction.</p></div></article>
+<article><small>2015</small><div><h3>ASELSAN</h3><strong>Image Processing Intern</strong><p>I implemented digital image stabilization algorithms in MATLAB using Kalman and linear filters.</p></div></article>
+</details></section>
+<section id="education"><h2>Education</h2>
+<article><small>Graduate studies</small><div>Mechanical Engineering · University of Washington</div></article>
+<article><small>MSc · 2020</small><div>Electrical and Electronics Engineering · TOBB University of Economics and Technology</div></article>
+<article><small>BSc · 2016</small><div>Electrical and Electronics Engineering · Erciyes University</div></article>
+</section>
+<section id="publications"><h2>Selected publications</h2>
 <article><small>2021</small><div><a href="https://scholar.google.com/citations?view_op=view_citation&amp;user=jwQHXoEAAAAJ&amp;citation_for_view=jwQHXoEAAAAJ:RGFaLdJalmkC">Numerical and experimental demonstration of inverse designed low-index polarization-insensitive wavelength demultiplexer</a><div>Journal of Physics D: Applied Physics 54 (50), 505102</div></div></article>
 <article><small>2020</small><div><a href="https://scholar.google.com/citations?view_op=view_citation&amp;user=jwQHXoEAAAAJ&amp;citation_for_view=jwQHXoEAAAAJ:zYLM7Y9cAGgC">Inverse design of efficient and compact 1 × N wavelength demultiplexer</a><div>Optics Communications 454, 124522</div></div></article>
 <article><small>2020</small><div><a href="https://scholar.google.com/citations?view_op=view_citation&amp;user=jwQHXoEAAAAJ&amp;citation_for_view=jwQHXoEAAAAJ:k_IJM867U9cC">Multi-objective particle swarm optimization on ultra-thin silicon solar cells</a><div>Journal of Optics 49 (4), 446–454</div></div></article>
 </section>
-<section id="work">
-<h2>Selected projects</h2>
-<a class="entry" href="https://github.com/ahmetalpkilic/four-step-interferometry-learning-lab"><small>Optical metrology</small><span>Phase retrieval by four-step interferometry</span></a>
-<a class="entry" href="https://github.com/ahmetalpkilic/ar-vr-eyebox-visibility-case"><small>AR / VR</small><span>Eyebox and field visibility in AR displays</span></a>
-<a class="entry" href="https://github.com/ahmetalpkilic/diffraction-camera-sampling-learning-lab"><small>Imaging systems</small><span>Diffraction and spatial sampling</span></a>
+<section id="projects"><h2>GitHub project index</h2>
+<div class="filters"><input type="search" id="search" aria-label="Search projects" placeholder="Search projects and summaries"><select aria-label="Filter by topic" id="topic"><option value="">All topics</option></select></div>
+<div class="actions"><output id="count"></output><button id="clear" hidden>Clear filters</button></div>
+<div id="results"></div>
+<button id="more" hidden>Show all projects</button>
+<noscript><a href="https://github.com/ahmetalpkilic?tab=repositories">Browse repositories on GitHub</a></noscript>
 </section>
-<section id="education">
-<h2>Education</h2>
-<div class="entry"><small>PhD</small>University of Washington</div>
-<div class="entry"><small>MSc</small>University of Washington</div>
-<div class="entry"><small>MSc</small><span>TOBB University of Economics and Technology</span></div>
+<section id="journal"><h2>Journal</h2>
+<p>A personal notebook for science, photography, travel and whatever else catches my attention.</p>
+<div class="links"><a href="journal.html">Read the journal →</a><a href="journal.html#photos">Photo album →</a></div>
 </section>
 </main>
 <footer>© Ahmet Mesut Alpkilic<a href="#top">Back to top ↑</a></footer>
